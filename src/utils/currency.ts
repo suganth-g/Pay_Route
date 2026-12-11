@@ -35,3 +35,28 @@ export function formatInrAxisFromPaise(paise: number): string {
   }
   return `₹${rupees}`
 }
+
+export type SupportedCurrency = 'INR' | 'USD' | 'EUR' | 'GBP'
+
+const currencyLocaleMap: Record<SupportedCurrency, string> = {
+  INR: 'en-IN',
+  USD: 'en-US',
+  EUR: 'en-IE',
+  GBP: 'en-GB',
+}
+
+/**
+ * Formats an integer minor-unit amount (paise/cents/pence) into the requested currency.
+ */
+export function formatCurrencyFromMinor(
+  amountMinor: number,
+  currency: SupportedCurrency = 'INR'
+): string {
+  const major = amountMinor / 100
+  return new Intl.NumberFormat(currencyLocaleMap[currency], {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(major)
+}

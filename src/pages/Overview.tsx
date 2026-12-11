@@ -10,6 +10,7 @@ import GatewayPerformanceSection from '../components/dashboard/GatewayPerformanc
 import RecentTransactionsTable from '../components/dashboard/RecentTransactionsTable'
 import RecentActivityTimeline from '../components/dashboard/RecentActivityTimeline'
 import TransactionDetailsModal from '../components/dashboard/TransactionDetailsModal'
+import SimulatedActivitySection from '../components/dashboard/SimulatedActivitySection'
 
 export default function Overview() {
   const [preset, setPreset] = useState<DateRangePreset>('7d')
@@ -123,6 +124,9 @@ export default function Overview() {
           />
         </div>
       </div>
+
+      {/* Phase 4: Simulated Payment Activity */}
+      <SimulatedActivitySection />
 
       {/* Transaction Details Modal */}
       <TransactionDetailsModal

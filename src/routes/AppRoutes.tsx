@@ -2,6 +2,8 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import Overview from '../pages/Overview'
 import Payments from '../pages/Payments'
 import PaymentDetails from '../pages/PaymentDetails'
+import PaymentSimulator from '../pages/PaymentSimulator'
+import Refunds from '../pages/Refunds'
 import Transactions from '../pages/Transactions'
 import Gateways from '../pages/Gateways'
 import RoutingRules from '../pages/RoutingRules'
@@ -15,7 +17,9 @@ export default function AppRoutes() {
       <Route path="/" element={<Overview />} />
       <Route path="/payments" element={<Payments />} />
       <Route path="/payments/:paymentId" element={<PaymentDetails />} />
+      <Route path="/simulator" element={<PaymentSimulator />} />
       <Route path="/transactions" element={<Transactions />} />
+      <Route path="/refunds" element={<Refunds />} />
       <Route path="/gateways" element={<Gateways />} />
       <Route path="/routing-rules" element={<RoutingRules />} />
       <Route path="/analytics" element={<Analytics />} />

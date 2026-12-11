@@ -3,6 +3,8 @@ import {
   LayoutDashboard,
   CreditCard,
   ArrowRightLeft,
+  PlayCircle,
+  RotateCcw,
   Server,
   GitBranch,
   BarChart3,
@@ -24,7 +26,9 @@ interface SidebarProps {
 const navItems = [
   { label: 'Overview', path: '/', icon: LayoutDashboard },
   { label: 'Payments', path: '/payments', icon: CreditCard },
+  { label: 'Payment Simulator', path: '/simulator', icon: PlayCircle },
   { label: 'Transactions', path: '/transactions', icon: ArrowRightLeft },
+  { label: 'Refunds', path: '/refunds', icon: RotateCcw },
   { label: 'Gateway Management', path: '/gateways', icon: Server },
   { label: 'Routing Rules', path: '/routing-rules', icon: GitBranch },
   { label: 'Analytics', path: '/analytics', icon: BarChart3 },
