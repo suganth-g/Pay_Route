@@ -7,6 +7,9 @@ import {
   RotateCcw,
   Server,
   GitBranch,
+  Activity,
+  ShieldAlert,
+  TrendingUp,
   BarChart3,
   Users,
   Settings,
@@ -30,7 +33,11 @@ const navItems = [
   { label: 'Transactions', path: '/transactions', icon: ArrowRightLeft },
   { label: 'Refunds', path: '/refunds', icon: RotateCcw },
   { label: 'Gateway Management', path: '/gateways', icon: Server },
-  { label: 'Routing Rules', path: '/routing-rules', icon: GitBranch },
+  { label: 'Intelligent Routing', path: '/routing', icon: GitBranch },
+  { label: 'Routing Rules', path: '/routing/rules', icon: GitBranch },
+  { label: 'Gateway Health', path: '/gateway-health', icon: Activity },
+  { label: 'Failover', path: '/failover', icon: ShieldAlert },
+  { label: 'Gateway Analytics', path: '/gateway-analytics', icon: TrendingUp },
   { label: 'Analytics', path: '/analytics', icon: BarChart3 },
   { label: 'Merchants', path: '/merchants', icon: Users },
   { label: 'Settings', path: '/settings', icon: Settings },
@@ -100,8 +107,31 @@ export default function Sidebar({
         {/* Navigation */}
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
           {navItems.map(({ label, path, icon: Icon }) => {
-            const isActive =
-              path === '/' ? location.pathname === '/' : location.pathname.startsWith(path)
+            const isActive = (() => {
+              if (path === '/') return location.pathname === '/'
+              if (path === '/routing/rules') {
+                return (
+                  location.pathname === '/routing/rules' ||
+                  location.pathname === '/routing-rules'
+                )
+              }
+              if (path === '/routing') {
+                return location.pathname === '/routing'
+              }
+              if (path === '/gateways') {
+                return (
+                  location.pathname === '/gateways' ||
+                  location.pathname.startsWith('/gateways/')
+                )
+              }
+              if (path === '/payments') {
+                return (
+                  location.pathname === '/payments' ||
+                  location.pathname.startsWith('/payments/')
+                )
+              }
+              return location.pathname === path
+            })()
 
             return (
               <NavLink

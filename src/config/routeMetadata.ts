@@ -1,0 +1,166 @@
+import { getGatewayById } from '../services/gatewayService'
+
+export interface BreadcrumbItem {
+  label: string
+  path?: string
+}
+
+export interface RouteMeta {
+  path: string
+  title: string
+  description: string
+  breadcrumbs: BreadcrumbItem[]
+  searchable?: boolean
+}
+
+export const APP_ROUTE_METAS: RouteMeta[] = [
+  {
+    path: '/',
+    title: 'Overview',
+    description: 'Payment orchestration overview and simulated telemetry',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Overview' }],
+    searchable: true,
+  },
+  {
+    path: '/payments',
+    title: 'Payments',
+    description: 'Manage orchestration payment records and statuses',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Payments' }],
+    searchable: true,
+  },
+  {
+    path: '/simulator',
+    title: 'Payment Simulator',
+    description: 'Simulate deterministic payment processing and lifecycle stages',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Payment Simulator' }],
+    searchable: true,
+  },
+  {
+    path: '/transactions',
+    title: 'Transactions',
+    description: 'Inspect simulated transaction ledger and journey timelines',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Transactions' }],
+    searchable: true,
+  },
+  {
+    path: '/refunds',
+    title: 'Refund Management',
+    description: 'Initiate and audit simulated full and partial refunds',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Refund Management' }],
+    searchable: true,
+  },
+  {
+    path: '/gateways',
+    title: 'Gateway Management',
+    description: 'Configure simulated gateways, limits, fees, and weights',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Gateway Management' }],
+    searchable: true,
+  },
+  {
+    path: '/routing',
+    title: 'Intelligent Routing',
+    description: 'Simulate and inspect multi-strategy gateway routing',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Intelligent Routing' }],
+    searchable: true,
+  },
+  {
+    path: '/routing/rules',
+    title: 'Routing Rules',
+    description: 'Configure priority-ordered custom payment routing rules',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Intelligent Routing', path: '/routing' },
+      { label: 'Routing Rules' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/gateway-health',
+    title: 'Gateway Health',
+    description: 'Monitor simulated gateway availability, latency, and health scores',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Gateway Health' }],
+    searchable: true,
+  },
+  {
+    path: '/failover',
+    title: 'Gateway Failover',
+    description: 'Configure retries, exponential backoff, and circuit breakers',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Gateway Failover' }],
+    searchable: true,
+  },
+  {
+    path: '/gateway-analytics',
+    title: 'Gateway Analytics',
+    description: 'Analyze gateway-wise volume, success rate, and fees',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Gateway Analytics' }],
+    searchable: true,
+  },
+  {
+    path: '/analytics',
+    title: 'Analytics',
+    description: 'Simulated payment analytics across merchants, methods, and gateways',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Analytics' }],
+    searchable: true,
+  },
+  {
+    path: '/merchants',
+    title: 'Merchants',
+    description: 'Manage merchant profiles, statuses, and transaction volumes',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Merchants' }],
+    searchable: true,
+  },
+  {
+    path: '/settings',
+    title: 'Settings',
+    description: 'Configure PayRoute workspace, appearance, and display preferences',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Settings' }],
+    searchable: true,
+  },
+]
+
+export function getRouteMetadata(pathname: string): RouteMeta {
+  if (pathname.startsWith('/payments/')) {
+    const id = decodeURIComponent(pathname.replace('/payments/', ''))
+    return {
+      path: pathname,
+      title: 'Payment Details',
+      description: `Payment record ${id}`,
+      breadcrumbs: [
+        { label: 'PayRoute', path: '/' },
+        { label: 'Payments', path: '/payments' },
+        { label: id || 'Payment Details' },
+      ],
+    }
+  }
+
+  if (pathname.startsWith('/gateways/')) {
+    const id = decodeURIComponent(pathname.replace('/gateways/', ''))
+    const gateway = getGatewayById(id)
+    const gwTitle = gateway ? `${gateway.name} (Gateway Details)` : 'Gateway Details'
+    return {
+      path: pathname,
+      title: gateway ? gateway.name : 'Gateway Details',
+      description: gwTitle,
+      breadcrumbs: [
+        { label: 'PayRoute', path: '/' },
+        { label: 'Gateway Management', path: '/gateways' },
+        { label: gateway ? gateway.name : 'Gateway Details' },
+      ],
+    }
+  }
+
+  if (pathname === '/routing-rules') {
+    const rulesMeta = APP_ROUTE_METAS.find((r) => r.path === '/routing/rules')
+    if (rulesMeta) return rulesMeta
+  }
+
+  const exact = APP_ROUTE_METAS.find((r) => r.path === pathname)
+  if (exact) return exact
+
+  return {
+    path: pathname,
+    title: 'Page Not Found',
+    description: 'Unknown route',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Unknown Route' }],
+  }
+}

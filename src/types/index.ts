@@ -160,3 +160,4 @@ export interface ManagedPayment {
 export type Payment = ManagedPayment
 
 export * from './simulation'
+export * from './phase5'

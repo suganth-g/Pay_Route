@@ -1,0 +1,421 @@
+import type {
+  CurrencyCode,
+  GatewayId,
+  GatewayScoreTrace,
+  ManagedGateway,
+  RoutingDecisionResult,
+  RoutingExecutionStep,
+  RoutingStrategy,
+  SimulatedTransaction,
+  SimulationPaymentMethod,
+} from '../types'
+import { getGateways, updateGateway } from './gatewayService'
+import { evaluateRoutingRules } from './routingRulesEngine'
+import {
+  getFailoverConfig,
+  recordFailoverEvent,
+  recordGatewayFailureForCircuitBreaker,
+} from './failoverEngine'
+import {
+  getTransactions,
+  saveTransactionsToStorage,
+} from './simulationService'
+import { METHOD_METADATA_LABELS } from '../data/simulationMockData'
+import { getLifecycleCategory } from '../utils/lifecycleHelpers'
+
+export interface SimulateRoutingInput {
+  amountMinor: number
+  currency: CurrencyCode
+  country: string
+  paymentMethod: SimulationPaymentMethod
+  merchantId: string
+  merchantName: string
+  strategy: RoutingStrategy
+  simulatePrimaryFailure?: boolean
+}
+
+function mapToPhase4GatewayId(name: string): GatewayId {
+  const lower = name.toLowerCase()
+  if (lower.includes('razorpay') || lower.includes('gateway a')) return 'Gateway A'
+  if (lower.includes('stripe') || lower.includes('adyen') || lower.includes('gateway b')) {
+    return 'Gateway B'
+  }
+  return 'Gateway C'
+}
+
+function scoreGatewaySmart(gw: ManagedGateway): number {
+  const successComponent = gw.successRate * 0.45
+  const latencyComponent = Math.max(0, 100 - gw.avgLatencyMs / 10) * 0.25
+  const costComponent = Math.max(0, 100 - gw.feePercent * 20) * 0.15
+  const availComponent = gw.availabilityPercent * 0.15
+  return Number(
+    (successComponent + latencyComponent + costComponent + availComponent).toFixed(2)
+  )
+}
+
+function pickWeightedGateway(eligible: ManagedGateway[]): ManagedGateway {
+  const totalWeight = eligible.reduce((sum, g) => sum + Math.max(1, g.weightPercent), 0)
+  let roll = Math.random() * totalWeight
+  for (const gw of eligible) {
+    roll -= Math.max(1, gw.weightPercent)
+    if (roll <= 0) return gw
+  }
+  return eligible[0]
+}
+
+export function simulateIntelligentRouting(
+  input: SimulateRoutingInput
+): RoutingDecisionResult {
+  const now = new Date()
+  const allGateways = getGateways()
+  const rejectedGateways: { gatewayName: string; reason: string }[] = []
+  const eligible: ManagedGateway[] = []
+
+  for (const gw of allGateways) {
+    if (!gw.enabled || gw.status === 'Inactive' || gw.status === 'Maintenance') {
+      rejectedGateways.push({
+        gatewayName: gw.name,
+        reason: `Gateway is ${gw.status} or disabled.`,
+      })
+      continue
+    }
+    if (gw.circuitBreaker === 'Open' || gw.status === 'Failed') {
+      rejectedGateways.push({
+        gatewayName: gw.name,
+        reason: `Circuit breaker is ${gw.circuitBreaker} (status: ${gw.status}).`,
+      })
+      continue
+    }
+    if (!gw.supportedCurrencies.includes(input.currency)) {
+      rejectedGateways.push({
+        gatewayName: gw.name,
+        reason: `Currency ${input.currency} not supported.`,
+      })
+      continue
+    }
+    if (!gw.supportedMethods.includes(input.paymentMethod)) {
+      rejectedGateways.push({
+        gatewayName: gw.name,
+        reason: `Method ${input.paymentMethod} not supported.`,
+      })
+      continue
+    }
+    if (
+      input.amountMinor < gw.minAmountMinor ||
+      input.amountMinor > gw.maxAmountMinor
+    ) {
+      rejectedGateways.push({
+        gatewayName: gw.name,
+        reason: `Amount outside gateway limits.`,
+      })
+      continue
+    }
+    eligible.push(gw)
+  }
+
+  const { traces: matchedRules, winningRule } = evaluateRoutingRules({
+    amountMinor: input.amountMinor,
+    currency: input.currency,
+    country: input.country,
+    paymentMethod: input.paymentMethod,
+    merchantId: input.merchantId,
+    eligibleGateways: eligible,
+  })
+
+  const effectiveStrategy: RoutingStrategy =
+    winningRule?.actions.applyStrategy ?? input.strategy
+
+  const executionTimeline: RoutingExecutionStep[] = [
+    {
+      step: 'Incoming Transaction',
+      status: 'completed',
+      detail: `Received ${input.currency} ${(input.amountMinor / 100).toFixed(2)} via ${input.paymentMethod} (${input.country}).`,
+      timestamp: now.toISOString(),
+      durationMs: 20,
+    },
+    {
+      step: 'Rule Evaluation',
+      status: 'completed',
+      detail: winningRule
+        ? `Matched rule "${winningRule.name}" (Priority ${winningRule.priority}).`
+        : `Evaluated ${matchedRules.length} rules; using ${effectiveStrategy} strategy.`,
+      timestamp: new Date(now.getTime() + 45).toISOString(),
+      durationMs: 25,
+    },
+  ]
+
+  if (eligible.length === 0) {
+    executionTimeline.push({
+      step: 'Gateway Selection',
+      status: 'failed',
+      detail: 'No eligible gateways available for this transaction.',
+      timestamp: new Date(now.getTime() + 70).toISOString(),
+      durationMs: 25,
+    })
+
+    return {
+      id: `rt-${Date.now().toString(36)}`,
+      strategyUsed: effectiveStrategy,
+      selectedGatewayId: null,
+      selectedGatewayName: null,
+      originalGatewayName: null,
+      finalGatewayName: null,
+      rejectedGateways,
+      matchedRules,
+      gatewayScores: [],
+      retryCount: 0,
+      failoverHistory: ['No eligible gateways available'],
+      executionTimeline,
+      finalStatus: 'Payment Failed',
+      processingFeeMinor: 0,
+      responseTimeMs: 70,
+      explanation: 'All configured gateways were filtered out by status, limits, or currency/method support.',
+      timestamp: now.toISOString(),
+    }
+  }
+
+  // Score eligible gateways
+  const gatewayScores: GatewayScoreTrace[] = eligible.map((gw) => ({
+    gatewayId: gw.id,
+    gatewayName: gw.name,
+    eligible: true,
+    score: scoreGatewaySmart(gw),
+    reason: `Success ${gw.successRate}%, Latency ${gw.avgLatencyMs}ms, Fee ${gw.feePercent}%`,
+  }))
+
+  let selected: ManagedGateway = eligible[0]
+  let selectionReason = ''
+
+  if (winningRule?.actions.targetGatewayId) {
+    const ruleTarget = eligible.find((g) => g.id === winningRule.actions.targetGatewayId)
+    if (ruleTarget) {
+      selected = ruleTarget
+      selectionReason = `Forced by routing rule "${winningRule.name}".`
+    }
+  }
+
+  if (!selectionReason) {
+    switch (effectiveStrategy) {
+      case 'Smart': {
+        const sorted = [...eligible].sort(
+          (a, b) => scoreGatewaySmart(b) - scoreGatewaySmart(a)
+        )
+        selected = sorted[0]
+        selectionReason = `Highest Smart Score (${scoreGatewaySmart(selected)}).`
+        break
+      }
+      case 'Weighted': {
+        selected = pickWeightedGateway(eligible)
+        selectionReason = `Selected via Weighted distribution (${selected.weightPercent}% weight).`
+        break
+      }
+      case 'Priority': {
+        const sorted = [...eligible].sort((a, b) => a.priority - b.priority)
+        selected = sorted[0]
+        selectionReason = `Highest priority eligible gateway (Priority #${selected.priority}).`
+        break
+      }
+      case 'Cost-Based': {
+        const sorted = [...eligible].sort((a, b) => a.feePercent - b.feePercent)
+        selected = sorted[0]
+        selectionReason = `Lowest processing fee (${selected.feePercent}%).`
+        break
+      }
+      case 'Latency-Based': {
+        const sorted = [...eligible].sort((a, b) => a.avgLatencyMs - b.avgLatencyMs)
+        selected = sorted[0]
+        selectionReason = `Lowest average latency (${selected.avgLatencyMs} ms).`
+        break
+      }
+      case 'Failover': {
+        const failoverCfg = getFailoverConfig()
+        const primary = eligible.find((g) => g.id === failoverCfg.primaryGatewayId)
+        selected = primary ?? eligible[0]
+        selectionReason = `Failover primary gateway (${selected.name}) selected.`
+        break
+      }
+    }
+  }
+
+  executionTimeline.push({
+    step: 'Gateway Selection',
+    status: 'completed',
+    detail: `Selected ${selected.name}: ${selectionReason}`,
+    timestamp: new Date(now.getTime() + 95).toISOString(),
+    durationMs: 50,
+  })
+
+  const originalGatewayName = selected.name
+  let finalGateway = selected
+  let retryCount = 0
+  const failoverHistory: string[] = []
+  let finalStatus: 'Payment Successful' | 'Payment Failed' = 'Payment Successful'
+  let responseTimeMs = selected.avgLatencyMs
+
+  if (input.simulatePrimaryFailure) {
+    const failoverCfg = getFailoverConfig()
+    retryCount = 1
+    const circuitAfter = recordGatewayFailureForCircuitBreaker(
+      selected.id,
+      failoverCfg.circuitBreakerFailureThreshold
+    )
+
+    executionTimeline.push({
+      step: 'Gateway Response',
+      status: 'failed',
+      detail: `${selected.name} simulated failure. Circuit state: ${circuitAfter}.`,
+      timestamp: new Date(now.getTime() + 260).toISOString(),
+      durationMs: 165,
+    })
+
+    const backup =
+      eligible.find((g) => g.id === failoverCfg.backupGatewayId && g.id !== selected.id) ??
+      eligible.find((g) => g.id !== selected.id)
+
+    if (backup) {
+      finalGateway = backup
+      responseTimeMs += backup.avgLatencyMs
+      failoverHistory.push(
+        `Failover from ${selected.name} to ${backup.name} (Retry #${retryCount})`
+      )
+      recordFailoverEvent({
+        fromGateway: selected.name,
+        toGateway: backup.name,
+        reason: 'Simulated primary gateway failure in Routing Simulator',
+        retryAttempt: retryCount,
+        circuitStateAfter: circuitAfter,
+        recovered: true,
+      })
+
+      executionTimeline.push({
+        step: 'Retry / Failover',
+        status: 'retried',
+        detail: `Rerouted to backup gateway ${backup.name} (${backup.avgLatencyMs} ms).`,
+        timestamp: new Date(now.getTime() + 450).toISOString(),
+        durationMs: backup.avgLatencyMs,
+      })
+    } else {
+      finalStatus = 'Payment Failed'
+      failoverHistory.push(`Failover failed: no backup gateway available.`)
+    }
+  } else {
+    executionTimeline.push({
+      step: 'Gateway Response',
+      status: 'completed',
+      detail: `${selected.name} approved simulated transaction in ${selected.avgLatencyMs} ms.`,
+      timestamp: new Date(now.getTime() + 95 + selected.avgLatencyMs).toISOString(),
+      durationMs: selected.avgLatencyMs,
+    })
+  }
+
+  const processingFeeMinor =
+    Math.round((input.amountMinor * finalGateway.feePercent) / 100) +
+    finalGateway.flatFeeMinor
+
+  executionTimeline.push({
+    step: 'Final Transaction Result',
+    status: finalStatus === 'Payment Successful' ? 'completed' : 'failed',
+    detail:
+      finalStatus === 'Payment Successful'
+        ? `Completed via ${finalGateway.name} (Fee: ${(processingFeeMinor / 100).toFixed(2)} ${input.currency}).`
+        : 'Transaction failed after exhausting failover options.',
+    timestamp: new Date(now.getTime() + 120 + responseTimeMs).toISOString(),
+    durationMs: 25,
+  })
+
+  // Update gateway transaction counter
+  updateGateway(finalGateway.id, {
+    totalTransactions: finalGateway.totalTransactions + 1,
+  })
+
+  // Persist into Phase 4 Simulated Transactions ledger
+  const txnId = `TXN-SIM-${Math.floor(1000 + Math.random() * 9000)}`
+  const newTxn: SimulatedTransaction = {
+    id: txnId,
+    referenceId: `REF-RT-${Date.now().toString().slice(-6)}`,
+    merchantId: input.merchantId,
+    merchantName: input.merchantName,
+    amountMinor: input.amountMinor,
+    currency: input.currency,
+    paymentMethod: input.paymentMethod,
+    methodMetadataLabel: METHOD_METADATA_LABELS[input.paymentMethod],
+    gateway: mapToPhase4GatewayId(finalGateway.name),
+    status: finalStatus,
+    statusCategory: getLifecycleCategory(finalStatus),
+    createdAt: now.toISOString(),
+    completedAt: new Date(now.getTime() + responseTimeMs).toISOString(),
+    processingDurationMs: responseTimeMs,
+    gatewayResponseCode:
+      finalStatus === 'Payment Successful' ? 'GW_200_APPROVED' : 'GW_502_FAILOVER_FAILED',
+    failureReason:
+      finalStatus === 'Payment Failed'
+        ? 'Simulated primary failure with no available backup.'
+        : undefined,
+    lifecycleTimeline: [
+      {
+        id: `${txnId}-evt-1`,
+        stage: 'Payment Initiated',
+        category: 'pending',
+        title: 'Payment Initiated',
+        description: `Routed via ${effectiveStrategy} strategy.`,
+        timestamp: now.toISOString(),
+        durationMs: 20,
+      },
+      {
+        id: `${txnId}-evt-2`,
+        stage: 'Gateway Selection',
+        category: 'processing',
+        title: 'Gateway Selection',
+        description: `Original: ${originalGatewayName} → Final: ${finalGateway.name}.`,
+        timestamp: new Date(now.getTime() + 60).toISOString(),
+        durationMs: 40,
+      },
+      {
+        id: `${txnId}-evt-3`,
+        stage: finalStatus,
+        category: getLifecycleCategory(finalStatus),
+        title: finalStatus,
+        description:
+          finalStatus === 'Payment Successful'
+            ? `Settled via ${finalGateway.name}.`
+            : 'Failed after failover attempt.',
+        timestamp: new Date(now.getTime() + responseTimeMs).toISOString(),
+        durationMs: responseTimeMs,
+      },
+    ],
+    refundedAmountMinor: 0,
+    isSimulated: true,
+    originalGateway: originalGatewayName,
+    finalGateway: finalGateway.name,
+    routingStrategy: effectiveStrategy,
+    matchedRules: matchedRules.filter((r) => r.matched).map((r) => r.ruleName),
+    retryCount,
+    failoverHistory,
+    processingFeeMinor,
+  }
+
+  const existingTxns = getTransactions()
+  saveTransactionsToStorage([newTxn, ...existingTxns])
+
+  return {
+    id: `rt-${Date.now().toString(36)}`,
+    strategyUsed: effectiveStrategy,
+    selectedGatewayId: finalGateway.id,
+    selectedGatewayName: finalGateway.name,
+    originalGatewayName,
+    finalGatewayName: finalGateway.name,
+    rejectedGateways,
+    matchedRules,
+    gatewayScores,
+    retryCount,
+    failoverHistory,
+    executionTimeline,
+    finalStatus,
+    processingFeeMinor,
+    responseTimeMs,
+    explanation: `${selectionReason} ${
+      failoverHistory.length > 0 ? failoverHistory.join(' ') : ''
+    }`.trim(),
+    timestamp: now.toISOString(),
+  }
+}

@@ -161,6 +161,55 @@ export default function TransactionDetailsDrawer({
             </dl>
           </div>
 
+          {/* Phase 5 Orchestration & Routing Metadata (when present) */}
+          {(transaction.routingStrategy ||
+            transaction.originalGateway ||
+            transaction.finalGateway) && (
+            <div className="rounded-xl border border-primary-200 bg-primary-50/40 p-4">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-primary-700">
+                Intelligent Routing & Failover Details
+              </h3>
+              <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                {transaction.routingStrategy && (
+                  <div>
+                    <dt className="text-navy-500">Routing Strategy</dt>
+                    <dd className="mt-0.5 font-semibold text-navy-900">
+                      {transaction.routingStrategy}
+                    </dd>
+                  </div>
+                )}
+                {transaction.originalGateway && (
+                  <div>
+                    <dt className="text-navy-500">Original → Final Gateway</dt>
+                    <dd className="mt-0.5 font-semibold text-navy-900">
+                      {transaction.originalGateway} →{' '}
+                      {transaction.finalGateway ?? transaction.gateway}
+                    </dd>
+                  </div>
+                )}
+                {transaction.retryCount !== undefined && (
+                  <div>
+                    <dt className="text-navy-500">Retry Count</dt>
+                    <dd className="mt-0.5 font-mono font-semibold text-navy-900">
+                      {transaction.retryCount}
+                    </dd>
+                  </div>
+                )}
+                {transaction.processingFeeMinor !== undefined && (
+                  <div>
+                    <dt className="text-navy-500">Processing Fee</dt>
+                    <dd className="mt-0.5 font-semibold text-navy-900">
+                      {formatCurrencyFromMinor(
+                        transaction.processingFeeMinor,
+                        transaction.currency
+                      )}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+          )}
+
           {/* Visual Transaction Journey Timeline */}
           <div>
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-navy-500">

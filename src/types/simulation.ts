@@ -87,6 +87,14 @@ export interface SimulatedTransaction {
   lifecycleTimeline: TransactionLifecycleEvent[]
   refundedAmountMinor: number
   isSimulated: true
+  /** Optional Phase 5 orchestration metadata */
+  originalGateway?: string
+  finalGateway?: string
+  routingStrategy?: string
+  matchedRules?: string[]
+  retryCount?: number
+  failoverHistory?: string[]
+  processingFeeMinor?: number
 }
 
 export type Transaction = SimulatedTransaction
