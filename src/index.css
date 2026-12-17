@@ -24,3 +24,51 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-navy-300);
 }
+
+@keyframes login-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes login-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes route-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.animate-login-fade {
+  animation: login-fade-in 0.4s ease-out both;
+}
+
+.animate-login-float {
+  animation: login-float 7s ease-in-out infinite;
+}
+
+.animate-route-flow {
+  stroke-dasharray: 6 6;
+  animation: route-flow 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-login-fade,
+  .animate-login-float,
+  .animate-route-flow {
+    animation: none;
+  }
+}

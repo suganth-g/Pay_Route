@@ -1,4 +1,5 @@
 import type { CurrencyCode, SimulationPaymentMethod } from '../types'
+import { safeReadObject, safeWriteJson } from '../utils/storageHelpers'
 
 export interface AppSettings {
   general: {
@@ -71,37 +72,30 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
 const SETTINGS_STORAGE_KEY = 'payroute_app_settings_v1'
 
 export function getAppSettings(): AppSettings {
-  try {
-    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
-    if (!raw) return DEFAULT_APP_SETTINGS
-    const parsed = JSON.parse(raw) as Partial<AppSettings>
-    return {
-      general: { ...DEFAULT_APP_SETTINGS.general, ...parsed.general },
-      appearance: { ...DEFAULT_APP_SETTINGS.appearance, ...parsed.appearance },
-      notifications: {
-        ...DEFAULT_APP_SETTINGS.notifications,
-        ...parsed.notifications,
-      },
-      paymentDisplay: {
-        ...DEFAULT_APP_SETTINGS.paymentDisplay,
-        ...parsed.paymentDisplay,
-      },
-      securityDisplay: {
-        ...DEFAULT_APP_SETTINGS.securityDisplay,
-        ...parsed.securityDisplay,
-      },
-    }
-  } catch {
-    return DEFAULT_APP_SETTINGS
+  const parsed = safeReadObject<AppSettings>(
+    SETTINGS_STORAGE_KEY,
+    DEFAULT_APP_SETTINGS
+  )
+  return {
+    general: { ...DEFAULT_APP_SETTINGS.general, ...parsed.general },
+    appearance: { ...DEFAULT_APP_SETTINGS.appearance, ...parsed.appearance },
+    notifications: {
+      ...DEFAULT_APP_SETTINGS.notifications,
+      ...parsed.notifications,
+    },
+    paymentDisplay: {
+      ...DEFAULT_APP_SETTINGS.paymentDisplay,
+      ...parsed.paymentDisplay,
+    },
+    securityDisplay: {
+      ...DEFAULT_APP_SETTINGS.securityDisplay,
+      ...parsed.securityDisplay,
+    },
   }
 }
 
 export function saveAppSettings(settings: AppSettings): void {
-  try {
-    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
-  } catch {
-    // Ignore storage quota errors
-  }
+  safeWriteJson(SETTINGS_STORAGE_KEY, settings)
 }
 
 export function resetAppSettings(): AppSettings {

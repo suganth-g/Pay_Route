@@ -15,8 +15,10 @@ import {
 } from '../data/simulationMockData'
 import {
   createSimulatedPayment,
+  getTransactions,
   resolveSmartGateway,
 } from '../services/simulationService'
+import { getAppSettings } from '../services/settingsService'
 import PageHeader from '../components/common/PageHeader'
 import Card from '../components/ui/Card'
 import ProcessingAnimationCard from '../components/simulator/ProcessingAnimationCard'
@@ -86,10 +88,11 @@ function buildInitialSteps(): ProcessingStepState[] {
 }
 
 export default function PaymentSimulator() {
+  const defaultCurrency = getAppSettings().paymentDisplay.defaultCurrency
   const [referenceId, setReferenceId] = useState<string>(() => generateReferenceId())
   const [merchantId, setMerchantId] = useState<string>(SIMULATION_MERCHANTS[0].merchantId)
   const [amountInput, setAmountInput] = useState<string>('2450.00')
-  const [currency, setCurrency] = useState<CurrencyCode>('INR')
+  const [currency, setCurrency] = useState<CurrencyCode>(defaultCurrency)
   const [paymentMethod, setPaymentMethod] = useState<SimulationPaymentMethod>('UPI')
   const [preferredGateway, setPreferredGateway] = useState<GatewayId | 'AUTO'>('AUTO')
   const [outcome, setOutcome] = useState<SimulationOutcome>('Success')
@@ -140,6 +143,15 @@ export default function PaymentSimulator() {
     }
     if (!referenceId.trim()) {
       setFormError('Transaction reference ID is required.')
+      return
+    }
+    const duplicateRef = getTransactions().some(
+      (t) => t.referenceId.toLowerCase() === referenceId.trim().toLowerCase()
+    )
+    if (duplicateRef) {
+      setFormError(
+        'A simulated transaction with this Reference ID already exists. Click "New Reference" or enter a unique ID.'
+      )
       return
     }
     setFormError(null)

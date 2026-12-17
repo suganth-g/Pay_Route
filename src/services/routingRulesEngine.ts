@@ -6,32 +6,16 @@ import type {
   SimulationPaymentMethod,
 } from '../types'
 import { INITIAL_ROUTING_RULES } from '../data/phase5MockData'
+import { safeReadArray, safeWriteJson } from '../utils/storageHelpers'
 
 const RULES_STORAGE_KEY = 'payroute_routing_rules_v1'
 
 function readRules(): RoutingRule[] {
-  try {
-    const raw = window.localStorage.getItem(RULES_STORAGE_KEY)
-    if (!raw) {
-      window.localStorage.setItem(
-        RULES_STORAGE_KEY,
-        JSON.stringify(INITIAL_ROUTING_RULES)
-      )
-      return [...INITIAL_ROUTING_RULES]
-    }
-    const parsed = JSON.parse(raw) as RoutingRule[]
-    return Array.isArray(parsed) ? parsed : [...INITIAL_ROUTING_RULES]
-  } catch {
-    return [...INITIAL_ROUTING_RULES]
-  }
+  return safeReadArray<RoutingRule>(RULES_STORAGE_KEY, INITIAL_ROUTING_RULES)
 }
 
 export function saveRoutingRules(rules: RoutingRule[]): void {
-  try {
-    window.localStorage.setItem(RULES_STORAGE_KEY, JSON.stringify(rules))
-  } catch {
-    // Ignore storage quota errors
-  }
+  safeWriteJson(RULES_STORAGE_KEY, rules)
 }
 
 export function getRoutingRules(): RoutingRule[] {
@@ -43,9 +27,10 @@ export function createRoutingRule(
 ): RoutingRule {
   const all = readRules()
   const now = new Date().toISOString()
+  const uniqueSuffix = Math.random().toString(36).slice(2, 6)
   const rule: RoutingRule = {
     ...input,
-    id: `rule-${Date.now().toString(36)}`,
+    id: `rule-${Date.now().toString(36)}-${uniqueSuffix}`,
     createdAt: now,
     updatedAt: now,
   }

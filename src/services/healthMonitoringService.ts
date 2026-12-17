@@ -1,24 +1,15 @@
 import type { GatewayHealthEvent, ManagedGateway } from '../types'
 import { INITIAL_HEALTH_EVENTS } from '../data/phase5MockData'
 import { getGateways, updateGateway } from './gatewayService'
+import { safeReadArray, safeWriteJson } from '../utils/storageHelpers'
 
 const HEALTH_EVENTS_KEY = 'payroute_health_events_v1'
 
 export function getHealthEvents(): GatewayHealthEvent[] {
-  try {
-    const raw = window.localStorage.getItem(HEALTH_EVENTS_KEY)
-    if (!raw) {
-      window.localStorage.setItem(
-        HEALTH_EVENTS_KEY,
-        JSON.stringify(INITIAL_HEALTH_EVENTS)
-      )
-      return [...INITIAL_HEALTH_EVENTS]
-    }
-    const parsed = JSON.parse(raw) as GatewayHealthEvent[]
-    return Array.isArray(parsed) ? parsed : [...INITIAL_HEALTH_EVENTS]
-  } catch {
-    return [...INITIAL_HEALTH_EVENTS]
-  }
+  return safeReadArray<GatewayHealthEvent>(
+    HEALTH_EVENTS_KEY,
+    INITIAL_HEALTH_EVENTS
+  )
 }
 
 export function runSimulatedHealthCheck(): {
@@ -60,11 +51,7 @@ export function runSimulatedHealthCheck(): {
   }
 
   const combinedEvents = [...newEvents, ...getHealthEvents()].slice(0, 40)
-  try {
-    window.localStorage.setItem(HEALTH_EVENTS_KEY, JSON.stringify(combinedEvents))
-  } catch {
-    // Ignore storage quota errors
-  }
+  safeWriteJson(HEALTH_EVENTS_KEY, combinedEvents)
 
   return {
     gateways: getGateways(),

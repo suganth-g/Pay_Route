@@ -9,32 +9,19 @@ import {
   getTransactions,
   updateTransactionStatus,
 } from './simulationService'
+import { safeReadArray, safeWriteJson } from '../utils/storageHelpers'
 
 const REFUNDS_STORAGE_KEY = 'payroute_simulated_refunds_v1'
 
 function safeReadRefunds(): SimulatedRefund[] {
-  try {
-    const raw = window.localStorage.getItem(REFUNDS_STORAGE_KEY)
-    if (!raw) {
-      window.localStorage.setItem(
-        REFUNDS_STORAGE_KEY,
-        JSON.stringify(INITIAL_SIMULATED_REFUNDS)
-      )
-      return [...INITIAL_SIMULATED_REFUNDS]
-    }
-    const parsed = JSON.parse(raw) as SimulatedRefund[]
-    return Array.isArray(parsed) ? parsed : [...INITIAL_SIMULATED_REFUNDS]
-  } catch {
-    return [...INITIAL_SIMULATED_REFUNDS]
-  }
+  return safeReadArray<SimulatedRefund>(
+    REFUNDS_STORAGE_KEY,
+    INITIAL_SIMULATED_REFUNDS
+  )
 }
 
 function saveRefunds(refunds: SimulatedRefund[]): void {
-  try {
-    window.localStorage.setItem(REFUNDS_STORAGE_KEY, JSON.stringify(refunds))
-  } catch {
-    // Ignore storage quota errors in simulated mode
-  }
+  safeWriteJson(REFUNDS_STORAGE_KEY, refunds)
 }
 
 export function getRefunds(): SimulatedRefund[] {

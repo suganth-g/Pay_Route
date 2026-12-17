@@ -92,11 +92,11 @@ export interface FilteredGatewayMetricRow {
   totalFeeMajor: number
 }
 
-function mapManagedGatewayToPhase4Id(gw: ManagedGateway): GatewayId {
-  const lower = gw.name.toLowerCase()
-  if (lower.includes('razorpay')) return 'Gateway A'
-  if (lower.includes('stripe') || lower.includes('adyen')) return 'Gateway B'
-  return 'Gateway C'
+function mapManagedGatewayToDefaultPhase4Id(gw: ManagedGateway): GatewayId | null {
+  if (gw.id === 'gw-razorpay') return 'Gateway A'
+  if (gw.id === 'gw-stripe') return 'Gateway B'
+  if (gw.id === 'gw-cashfree') return 'Gateway C'
+  return null
 }
 
 export function filterGatewayMetrics(
@@ -122,9 +122,11 @@ export function filterGatewayMetrics(
       : gateways.filter((g) => g.provider === options.selectedProvider)
 
   const rows: FilteredGatewayMetricRow[] = activeGateways.map((gw) => {
-    const mappedPhase4Gw = mapManagedGatewayToPhase4Id(gw)
+    const mappedPhase4Gw = mapManagedGatewayToDefaultPhase4Id(gw)
     const gwTxns = filteredTransactions.filter(
-      (t) => t.finalGateway === gw.name || (!t.finalGateway && t.gateway === mappedPhase4Gw)
+      (t) =>
+        t.finalGateway === gw.name ||
+        (!t.finalGateway && mappedPhase4Gw !== null && t.gateway === mappedPhase4Gw)
     )
     const count = gwTxns.length
     const successCount = gwTxns.filter(

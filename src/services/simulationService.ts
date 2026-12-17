@@ -14,32 +14,19 @@ import {
   SIMULATION_GATEWAYS,
 } from '../data/simulationMockData'
 import { getLifecycleCategory } from '../utils/lifecycleHelpers'
+import { safeReadArray, safeWriteJson } from '../utils/storageHelpers'
 
 const TRANSACTIONS_STORAGE_KEY = 'payroute_simulated_transactions_v1'
 
 function safeReadStorage(): SimulatedTransaction[] {
-  try {
-    const raw = window.localStorage.getItem(TRANSACTIONS_STORAGE_KEY)
-    if (!raw) {
-      window.localStorage.setItem(
-        TRANSACTIONS_STORAGE_KEY,
-        JSON.stringify(INITIAL_SIMULATED_TRANSACTIONS)
-      )
-      return [...INITIAL_SIMULATED_TRANSACTIONS]
-    }
-    const parsed = JSON.parse(raw) as SimulatedTransaction[]
-    return Array.isArray(parsed) ? parsed : [...INITIAL_SIMULATED_TRANSACTIONS]
-  } catch {
-    return [...INITIAL_SIMULATED_TRANSACTIONS]
-  }
+  return safeReadArray<SimulatedTransaction>(
+    TRANSACTIONS_STORAGE_KEY,
+    INITIAL_SIMULATED_TRANSACTIONS
+  )
 }
 
 export function saveTransactionsToStorage(transactions: SimulatedTransaction[]): void {
-  try {
-    window.localStorage.setItem(TRANSACTIONS_STORAGE_KEY, JSON.stringify(transactions))
-  } catch {
-    // Ignore storage quota errors in simulated mode
-  }
+  safeWriteJson(TRANSACTIONS_STORAGE_KEY, transactions)
 }
 
 export function getTransactions(
@@ -176,7 +163,11 @@ export function createSimulatedPayment(request: SimulationRequest): SimulationRe
   const finalMs = Math.max(240, totalMs)
   const t4 = new Date(now.getTime() + finalMs).toISOString()
 
-  const txnId = `TXN-SIM-${Math.floor(1000 + Math.random() * 9000)}`
+  const existingIds = new Set(existing.map((t) => t.id))
+  let txnId = `TXN-SIM-${Math.floor(1000 + Math.random() * 9000)}`
+  while (existingIds.has(txnId)) {
+    txnId = `TXN-SIM-${Math.floor(1000 + Math.random() * 9000)}`
+  }
   const timeline: TransactionLifecycleEvent[] = [
     {
       id: `${txnId}-evt-1`,

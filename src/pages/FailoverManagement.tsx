@@ -16,6 +16,7 @@ export default function FailoverManagement() {
   const [refreshTick, setRefreshTick] = useState(0)
   const [config, setConfig] = useState<FailoverConfig>(() => getFailoverConfig())
   const [savedNotice, setSavedNotice] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
 
   const gateways = useMemo(() => {
     void refreshTick
@@ -29,6 +30,15 @@ export default function FailoverManagement() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault()
+    if (config.primaryGatewayId === config.backupGatewayId) {
+      setFormError('Primary Gateway and Backup Gateway must be different.')
+      return
+    }
+    if (config.maxRetries < 0 || config.retryDelayMs < 100 || config.circuitBreakerFailureThreshold < 1) {
+      setFormError('Enter valid positive retry and circuit breaker thresholds.')
+      return
+    }
+    setFormError(null)
     saveFailoverConfig(config)
     setSavedNotice(true)
     window.setTimeout(() => setSavedNotice(false), 2500)
@@ -48,6 +58,15 @@ export default function FailoverManagement() {
             <h2 className="border-b border-surface-200 pb-2 text-sm font-semibold text-navy-900">
               Failover & Circuit Breaker Policy
             </h2>
+
+            {formError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-danger-200 bg-danger-50 p-2.5 text-danger-700"
+              >
+                {formError}
+              </div>
+            )}
 
             {savedNotice && (
               <div className="flex items-center gap-2 rounded-lg border border-success-200 bg-success-50 p-2.5 text-success-700">

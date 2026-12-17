@@ -1,33 +1,19 @@
 import type { ManagedGateway, ManagedGatewayStatus } from '../types'
 import { INITIAL_MANAGED_GATEWAYS } from '../data/phase5MockData'
+import { safeReadArray, safeWriteJson } from '../utils/storageHelpers'
 
 const GATEWAYS_STORAGE_KEY = 'payroute_managed_gateways_v1'
 
 function readGateways(): ManagedGateway[] {
-  try {
-    const raw = window.localStorage.getItem(GATEWAYS_STORAGE_KEY)
-    if (!raw) {
-      window.localStorage.setItem(
-        GATEWAYS_STORAGE_KEY,
-        JSON.stringify(INITIAL_MANAGED_GATEWAYS)
-      )
-      return [...INITIAL_MANAGED_GATEWAYS]
-    }
-    const parsed = JSON.parse(raw) as ManagedGateway[]
-    return Array.isArray(parsed) && parsed.length > 0
-      ? parsed
-      : [...INITIAL_MANAGED_GATEWAYS]
-  } catch {
-    return [...INITIAL_MANAGED_GATEWAYS]
-  }
+  const list = safeReadArray<ManagedGateway>(
+    GATEWAYS_STORAGE_KEY,
+    INITIAL_MANAGED_GATEWAYS
+  )
+  return list.length > 0 ? list : [...INITIAL_MANAGED_GATEWAYS]
 }
 
 export function saveGateways(gateways: ManagedGateway[]): void {
-  try {
-    window.localStorage.setItem(GATEWAYS_STORAGE_KEY, JSON.stringify(gateways))
-  } catch {
-    // Ignore storage quota errors in simulated mode
-  }
+  safeWriteJson(GATEWAYS_STORAGE_KEY, gateways)
 }
 
 export function getGateways(): ManagedGateway[] {
@@ -56,11 +42,59 @@ export type CreateGatewayInput = Omit<
   | 'consecutiveFailures'
 >
 
+export function validateGatewayInput(
+  input: CreateGatewayInput,
+  existingGatewayId?: string
+): string | null {
+  if (!input.name.trim()) return 'Gateway name is required.'
+  if (!input.merchantCode.trim()) return 'Merchant code is required.'
+  if (input.supportedCurrencies.length === 0) {
+    return 'Select at least one supported currency.'
+  }
+  if (input.supportedMethods.length === 0) {
+    return 'Select at least one supported payment method.'
+  }
+  if (input.minAmountMinor < 0 || input.maxAmountMinor <= 0) {
+    return 'Transaction limits must be valid positive amounts.'
+  }
+  if (input.minAmountMinor > input.maxAmountMinor) {
+    return 'Minimum transaction limit cannot exceed maximum limit.'
+  }
+  if (input.feePercent < 0 || input.feePercent > 100) {
+    return 'Processing fee percentage must be between 0 and 100.'
+  }
+  if (input.weightPercent < 0 || input.weightPercent > 100) {
+    return 'Weight percentage must be between 0 and 100.'
+  }
+
+  const all = readGateways()
+  const dupName = all.find(
+    (g) =>
+      g.name.toLowerCase() === input.name.trim().toLowerCase() &&
+      g.id !== existingGatewayId
+  )
+  if (dupName) {
+    return `A gateway named "${input.name.trim()}" already exists.`
+  }
+
+  const dupCode = all.find(
+    (g) =>
+      g.merchantCode.toLowerCase() === input.merchantCode.trim().toLowerCase() &&
+      g.id !== existingGatewayId
+  )
+  if (dupCode) {
+    return `Merchant code "${input.merchantCode.trim()}" is already assigned to ${dupCode.name}.`
+  }
+
+  return null
+}
+
 export function createGateway(input: CreateGatewayInput): ManagedGateway {
   const all = readGateways()
+  const uniqueSuffix = Math.random().toString(36).slice(2, 6)
   const newGateway: ManagedGateway = {
     ...input,
-    id: `gw-${Date.now().toString(36)}`,
+    id: `gw-${Date.now().toString(36)}-${uniqueSuffix}`,
     successRate: 97.5,
     failureRate: 2.5,
     avgLatencyMs: 310,

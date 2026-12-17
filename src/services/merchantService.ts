@@ -1,5 +1,6 @@
 import type { GatewayId } from '../types'
 import { getTransactions } from './simulationService'
+import { safeReadArray, safeWriteJson } from '../utils/storageHelpers'
 
 export type MerchantStatus = 'Active' | 'Inactive'
 
@@ -90,30 +91,15 @@ const INITIAL_MERCHANTS: ManagedMerchant[] = [
 ]
 
 function readMerchants(): ManagedMerchant[] {
-  try {
-    const raw = window.localStorage.getItem(MERCHANTS_STORAGE_KEY)
-    if (!raw) {
-      window.localStorage.setItem(
-        MERCHANTS_STORAGE_KEY,
-        JSON.stringify(INITIAL_MERCHANTS)
-      )
-      return [...INITIAL_MERCHANTS]
-    }
-    const parsed = JSON.parse(raw) as ManagedMerchant[]
-    return Array.isArray(parsed) && parsed.length > 0
-      ? parsed
-      : [...INITIAL_MERCHANTS]
-  } catch {
-    return [...INITIAL_MERCHANTS]
-  }
+  const list = safeReadArray<ManagedMerchant>(
+    MERCHANTS_STORAGE_KEY,
+    INITIAL_MERCHANTS
+  )
+  return list.length > 0 ? list : [...INITIAL_MERCHANTS]
 }
 
 function saveMerchants(list: ManagedMerchant[]): void {
-  try {
-    window.localStorage.setItem(MERCHANTS_STORAGE_KEY, JSON.stringify(list))
-  } catch {
-    // Ignore storage quota errors
-  }
+  safeWriteJson(MERCHANTS_STORAGE_KEY, list)
 }
 
 export interface MerchantWithStats extends ManagedMerchant {

@@ -12,6 +12,7 @@ import { getTransactions } from '../../services/simulationService'
 import { getRefunds } from '../../services/refundService'
 import { getGateways } from '../../services/gatewayService'
 import { getFailoverEvents } from '../../services/failoverEngine'
+import { getAppSettings } from '../../services/settingsService'
 
 interface NotificationItem {
   id: string
@@ -35,45 +36,52 @@ function loadReadIds(): string[] {
 
 function buildNotifications(): NotificationItem[] {
   const items: NotificationItem[] = []
+  const prefs = getAppSettings().notifications
 
-  for (const gw of getGateways()) {
-    if (gw.status === 'Degraded' || gw.status === 'Failed') {
+  if (prefs.gatewayFailure) {
+    for (const gw of getGateways()) {
+      if (gw.status === 'Degraded' || gw.status === 'Failed') {
+        items.push({
+          id: `notif-gw-${gw.id}-${gw.status}`,
+          type: 'gateway',
+          title: `Simulated Gateway ${gw.status}: ${gw.name}`,
+          description: `Success rate ${gw.successRate}% · Avg latency ${gw.avgLatencyMs} ms`,
+          timestamp: gw.lastHealthCheck,
+          path: `/gateways/${gw.id}`,
+        })
+      }
+    }
+
+    for (const ev of getFailoverEvents().slice(0, 2)) {
       items.push({
-        id: `notif-gw-${gw.id}-${gw.status}`,
+        id: `notif-fo-${ev.id}`,
         type: 'gateway',
-        title: `Simulated Gateway ${gw.status}: ${gw.name}`,
-        description: `Success rate ${gw.successRate}% · Avg latency ${gw.avgLatencyMs} ms`,
-        timestamp: gw.lastHealthCheck,
-        path: `/gateways/${gw.id}`,
+        title: `Simulated Failover: ${ev.fromGateway} → ${ev.toGateway}`,
+        description: ev.reason,
+        timestamp: ev.timestamp,
+        path: '/failover',
       })
     }
   }
 
-  for (const ev of getFailoverEvents().slice(0, 2)) {
-    items.push({
-      id: `notif-fo-${ev.id}`,
-      type: 'gateway',
-      title: `Simulated Failover: ${ev.fromGateway} → ${ev.toGateway}`,
-      description: ev.reason,
-      timestamp: ev.timestamp,
-      path: '/failover',
-    })
-  }
-
-  for (const r of getRefunds().slice(0, 2)) {
-    items.push({
-      id: `notif-rfd-${r.refundId}`,
-      type: 'refund',
-      title: `Simulated Refund ${r.status}: ${r.refundId}`,
-      description: `${r.merchantName} · ${r.refundType} refund`,
-      timestamp: r.createdAt,
-      path: '/refunds',
-    })
+  if (prefs.refundUpdates) {
+    for (const r of getRefunds().slice(0, 2)) {
+      items.push({
+        id: `notif-rfd-${r.refundId}`,
+        type: 'refund',
+        title: `Simulated Refund ${r.status}: ${r.refundId}`,
+        description: `${r.merchantName} · ${r.refundType} refund`,
+        timestamp: r.createdAt,
+        path: '/refunds',
+      })
+    }
   }
 
   for (const txn of getTransactions().slice(0, 4)) {
     const isFail =
       txn.status === 'Payment Failed' || txn.status === 'Payment Timeout'
+    if (isFail && !prefs.paymentFailure) continue
+    if (!isFail && !prefs.paymentSuccess) continue
     items.push({
       id: `notif-txn-${txn.id}`,
       type: isFail ? 'failure' : 'simulation',

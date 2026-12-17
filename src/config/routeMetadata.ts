@@ -116,6 +116,13 @@ export const APP_ROUTE_METAS: RouteMeta[] = [
     breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Settings' }],
     searchable: true,
   },
+  {
+    path: '/login',
+    title: 'Sign In',
+    description: 'Full-screen PayRoute login UI (Spring Boot auth placeholder)',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Sign In' }],
+    searchable: true,
+  },
 ]
 
 export function getRouteMetadata(pathname: string): RouteMeta {
@@ -147,6 +154,11 @@ export function getRouteMetadata(pathname: string): RouteMeta {
         { label: gateway ? gateway.name : 'Gateway Details' },
       ],
     }
+  }
+
+  if (pathname === '/overview') {
+    const overviewMeta = APP_ROUTE_METAS.find((r) => r.path === '/')
+    if (overviewMeta) return overviewMeta
   }
 
   if (pathname === '/routing-rules') {

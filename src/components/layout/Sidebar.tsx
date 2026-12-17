@@ -108,7 +108,11 @@ export default function Sidebar({
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
           {navItems.map(({ label, path, icon: Icon }) => {
             const isActive = (() => {
-              if (path === '/') return location.pathname === '/'
+              if (path === '/') {
+                return (
+                  location.pathname === '/' || location.pathname === '/overview'
+                )
+              }
               if (path === '/routing/rules') {
                 return (
                   location.pathname === '/routing/rules' ||

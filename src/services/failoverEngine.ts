@@ -8,49 +8,31 @@ import {
   INITIAL_FAILOVER_EVENTS,
 } from '../data/phase5MockData'
 import { getGatewayById, updateGateway } from './gatewayService'
+import {
+  safeReadArray,
+  safeReadObject,
+  safeWriteJson,
+} from '../utils/storageHelpers'
 
 const FAILOVER_CONFIG_KEY = 'payroute_failover_config_v1'
 const FAILOVER_EVENTS_KEY = 'payroute_failover_events_v1'
 
 export function getFailoverConfig(): FailoverConfig {
-  try {
-    const raw = window.localStorage.getItem(FAILOVER_CONFIG_KEY)
-    if (!raw) {
-      window.localStorage.setItem(
-        FAILOVER_CONFIG_KEY,
-        JSON.stringify(INITIAL_FAILOVER_CONFIG)
-      )
-      return { ...INITIAL_FAILOVER_CONFIG }
-    }
-    return JSON.parse(raw) as FailoverConfig
-  } catch {
-    return { ...INITIAL_FAILOVER_CONFIG }
-  }
+  return safeReadObject<FailoverConfig>(
+    FAILOVER_CONFIG_KEY,
+    INITIAL_FAILOVER_CONFIG
+  )
 }
 
 export function saveFailoverConfig(config: FailoverConfig): void {
-  try {
-    window.localStorage.setItem(FAILOVER_CONFIG_KEY, JSON.stringify(config))
-  } catch {
-    // Ignore storage quota errors
-  }
+  safeWriteJson(FAILOVER_CONFIG_KEY, config)
 }
 
 export function getFailoverEvents(): FailoverEvent[] {
-  try {
-    const raw = window.localStorage.getItem(FAILOVER_EVENTS_KEY)
-    if (!raw) {
-      window.localStorage.setItem(
-        FAILOVER_EVENTS_KEY,
-        JSON.stringify(INITIAL_FAILOVER_EVENTS)
-      )
-      return [...INITIAL_FAILOVER_EVENTS]
-    }
-    const parsed = JSON.parse(raw) as FailoverEvent[]
-    return Array.isArray(parsed) ? parsed : [...INITIAL_FAILOVER_EVENTS]
-  } catch {
-    return [...INITIAL_FAILOVER_EVENTS]
-  }
+  return safeReadArray<FailoverEvent>(
+    FAILOVER_EVENTS_KEY,
+    INITIAL_FAILOVER_EVENTS
+  )
 }
 
 export function recordFailoverEvent(
@@ -58,7 +40,7 @@ export function recordFailoverEvent(
 ): FailoverEvent {
   const newEvent: FailoverEvent = {
     ...event,
-    id: `fo-${Date.now().toString(36)}`,
+    id: `fo-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     timestamp: new Date().toISOString(),
   }
   const existing = getFailoverEvents()

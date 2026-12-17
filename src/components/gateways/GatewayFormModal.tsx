@@ -6,7 +6,10 @@ import type {
   ManagedGatewayStatus,
   SimulationPaymentMethod,
 } from '../../types'
-import type { CreateGatewayInput } from '../../services/gatewayService'
+import {
+  validateGatewayInput,
+  type CreateGatewayInput,
+} from '../../services/gatewayService'
 
 interface GatewayFormModalProps {
   initialGateway?: ManagedGateway | null
@@ -88,30 +91,17 @@ export default function GatewayFormModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) {
-      setError('Gateway name is required.')
-      return
-    }
-    if (supportedCurrencies.length === 0) {
-      setError('Select at least one supported currency.')
-      return
-    }
-    if (supportedMethods.length === 0) {
-      setError('Select at least one supported payment method.')
-      return
-    }
-    setError(null)
-    onSave({
+    const payload: CreateGatewayInput = {
       name: name.trim(),
       provider,
       status,
       enabled,
       priority: Math.max(1, Number(priority) || 1),
       weightPercent: Math.max(0, Math.min(100, Number(weightPercent) || 0)),
-      feePercent: Math.max(0, Number(feePercent) || 0),
+      feePercent: Number(feePercent) || 0,
       flatFeeMinor: Math.max(0, Number(flatFeeMinor) || 0),
-      minAmountMinor: Math.max(0, Number(minAmountMinor) || 100),
-      maxAmountMinor: Math.max(100, Number(maxAmountMinor) || 50000000),
+      minAmountMinor: Number(minAmountMinor) || 0,
+      maxAmountMinor: Number(maxAmountMinor) || 0,
       timeoutThresholdMs: Math.max(500, Number(timeoutThresholdMs) || 3000),
       healthThresholdPercent: Math.max(
         50,
@@ -119,9 +109,16 @@ export default function GatewayFormModal({
       ),
       supportedCurrencies,
       supportedMethods,
-      merchantCode: merchantCode.trim() || 'SIM_MERCH',
+      merchantCode: merchantCode.trim(),
       apiKeyLabel: apiKeyLabel.trim() || 'sim_test_key_xxxx',
-    })
+    }
+    const validationError = validateGatewayInput(payload, initialGateway?.id)
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+    setError(null)
+    onSave(payload)
   }
 
   return (

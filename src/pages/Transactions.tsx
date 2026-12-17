@@ -17,6 +17,7 @@ import type {
   SimulationPaymentMethod,
 } from '../types'
 import { getTransactions } from '../services/simulationService'
+import { getAppSettings } from '../services/settingsService'
 import { ALL_LIFECYCLE_STAGES } from '../utils/lifecycleHelpers'
 import { formatCurrencyFromMinor } from '../utils/currency'
 import PageHeader from '../components/common/PageHeader'
@@ -47,16 +48,19 @@ const PAYMENT_METHODS: ('ALL' | SimulationPaymentMethod)[] = [
 const GATEWAYS: ('ALL' | GatewayId)[] = ['ALL', 'Gateway A', 'Gateway B', 'Gateway C']
 
 export default function Transactions() {
+  const displayDefaults = getAppSettings().paymentDisplay
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<'ALL' | PaymentLifecycleStage>('ALL')
   const [gatewayFilter, setGatewayFilter] = useState<'ALL' | GatewayId>('ALL')
-  const [methodFilter, setMethodFilter] = useState<'ALL' | SimulationPaymentMethod>('ALL')
+  const [methodFilter, setMethodFilter] = useState<'ALL' | SimulationPaymentMethod>(
+    displayDefaults.defaultPaymentMethodFilter
+  )
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
 
-  const [sortField, setSortField] = useState<SortField>('createdAt')
+  const [sortField, setSortField] = useState<SortField>(displayDefaults.defaultSortField)
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc')
-  const [pageSize, setPageSize] = useState(8)
+  const [pageSize, setPageSize] = useState<number>(displayDefaults.transactionPageSize)
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedTransaction, setSelectedTransaction] =
     useState<SimulatedTransaction | null>(null)

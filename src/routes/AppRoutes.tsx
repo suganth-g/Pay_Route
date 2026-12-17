@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route } from 'react-router-dom'
 import Overview from '../pages/Overview'
 import Payments from '../pages/Payments'
 import PaymentDetails from '../pages/PaymentDetails'
@@ -10,16 +10,20 @@ import GatewayDetails from '../pages/GatewayDetails'
 import GatewayHealth from '../pages/GatewayHealth'
 import GatewayAnalytics from '../pages/GatewayAnalytics'
 import IntelligentRouting from '../pages/IntelligentRouting'
+import Login from '../pages/Login'
 import FailoverManagement from '../pages/FailoverManagement'
 import RoutingRules from '../pages/RoutingRules'
 import Analytics from '../pages/Analytics'
 import Merchants from '../pages/Merchants'
+import NotFound from '../pages/NotFound'
 import SettingsPage from '../pages/SettingsPage'
 
 export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Overview />} />
+      <Route path="/overview" element={<Overview />} />
+      <Route path="/login" element={<Login />} />
       <Route path="/payments" element={<Payments />} />
       <Route path="/payments/:paymentId" element={<PaymentDetails />} />
       <Route path="/simulator" element={<PaymentSimulator />} />
@@ -36,7 +40,7 @@ export default function AppRoutes() {
       <Route path="/analytics" element={<Analytics />} />
       <Route path="/merchants" element={<Merchants />} />
       <Route path="/settings" element={<SettingsPage />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }
