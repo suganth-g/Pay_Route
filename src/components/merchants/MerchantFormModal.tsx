@@ -21,6 +21,18 @@ const CATEGORIES: MerchantCategory[] = [
   'Travel & Hospitality',
   'EdTech',
   'Fintech',
+  'Retail',
+]
+
+const STATUSES: MerchantStatus[] = [
+  'Active',
+  'Inactive',
+  'Pending',
+  'Under Review',
+  'Approved',
+  'Suspended',
+  'Draft',
+  'Rejected',
 ]
 
 const GATEWAYS: GatewayId[] = ['Gateway A', 'Gateway B', 'Gateway C']
@@ -200,8 +212,11 @@ export default function MerchantFormModal({
                 onChange={(e) => setStatus(e.target.value as MerchantStatus)}
                 className="w-full rounded-lg border border-surface-300 px-3 py-2 text-sm"
               >
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

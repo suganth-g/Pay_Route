@@ -20,6 +20,7 @@ import {
   getTransactions,
   saveTransactionsToStorage,
 } from './simulationService'
+import { getMerchantConfiguration } from './merchantConfigurationService'
 import { METHOD_METADATA_LABELS } from '../data/simulationMockData'
 import { getLifecycleCategory } from '../utils/lifecycleHelpers'
 
@@ -68,10 +69,50 @@ export function simulateIntelligentRouting(
 ): RoutingDecisionResult {
   const now = new Date()
   const allGateways = getGateways()
+  const merchantConfig = getMerchantConfiguration(input.merchantId)
   const rejectedGateways: { gatewayName: string; reason: string }[] = []
   const eligible: ManagedGateway[] = []
 
+  const methodAllowedForMerchant =
+    merchantConfig.payment.enabledMethods[input.paymentMethod]
+  const currencyAllowedForMerchant =
+    merchantConfig.payment.supportedCurrencies.includes(input.currency)
+  const withinMerchantLimits =
+    input.amountMinor >= merchantConfig.payment.minTransactionMinor &&
+    input.amountMinor <= merchantConfig.payment.maxTransactionMinor
+
   for (const gw of allGateways) {
+    if (!methodAllowedForMerchant) {
+      rejectedGateways.push({
+        gatewayName: gw.name,
+        reason: `Method ${input.paymentMethod} disabled in merchant configuration.`,
+      })
+      continue
+    }
+    if (!currencyAllowedForMerchant) {
+      rejectedGateways.push({
+        gatewayName: gw.name,
+        reason: `Currency ${input.currency} disabled in merchant configuration.`,
+      })
+      continue
+    }
+    if (!withinMerchantLimits) {
+      rejectedGateways.push({
+        gatewayName: gw.name,
+        reason: `Amount outside merchant configured limits.`,
+      })
+      continue
+    }
+    if (
+      merchantConfig.routing.assignedGatewayIds.length > 0 &&
+      !merchantConfig.routing.assignedGatewayIds.includes(gw.id)
+    ) {
+      rejectedGateways.push({
+        gatewayName: gw.name,
+        reason: `Gateway not assigned in merchant routing configuration.`,
+      })
+      continue
+    }
     if (!gw.enabled || gw.status === 'Inactive' || gw.status === 'Maintenance') {
       rejectedGateways.push({
         gatewayName: gw.name,
@@ -194,6 +235,15 @@ export function simulateIntelligentRouting(
     }
   }
 
+  if (!selectionReason && merchantConfig.routing.currencyRoutingMap[input.currency]) {
+    const mappedId = merchantConfig.routing.currencyRoutingMap[input.currency]
+    const mappedGw = eligible.find((g) => g.id === mappedId)
+    if (mappedGw) {
+      selected = mappedGw
+      selectionReason = `Selected via merchant ${input.currency} currency routing preference.`
+    }
+  }
+
   if (!selectionReason) {
     switch (effectiveStrategy) {
       case 'Smart': {
@@ -205,14 +255,25 @@ export function simulateIntelligentRouting(
         break
       }
       case 'Weighted': {
-        selected = pickWeightedGateway(eligible)
+        const weightedList = eligible.map((g) => ({
+          ...g,
+          weightPercent:
+            merchantConfig.routing.weightedDistribution[g.id] ?? g.weightPercent,
+        }))
+        selected = pickWeightedGateway(weightedList)
         selectionReason = `Selected via Weighted distribution (${selected.weightPercent}% weight).`
         break
       }
       case 'Priority': {
-        const sorted = [...eligible].sort((a, b) => a.priority - b.priority)
+        const sorted = [...eligible].sort(
+          (a, b) =>
+            (merchantConfig.routing.gatewayPriorities[a.id] ?? a.priority) -
+            (merchantConfig.routing.gatewayPriorities[b.id] ?? b.priority)
+        )
         selected = sorted[0]
-        selectionReason = `Highest priority eligible gateway (Priority #${selected.priority}).`
+        const prio =
+          merchantConfig.routing.gatewayPriorities[selected.id] ?? selected.priority
+        selectionReason = `Highest priority eligible gateway (Priority #${prio}).`
         break
       }
       case 'Cost-Based': {
@@ -269,6 +330,10 @@ export function simulateIntelligentRouting(
     })
 
     const backup =
+      eligible.find(
+        (g) =>
+          g.id === merchantConfig.routing.backupGatewayId && g.id !== selected.id
+      ) ??
       eligible.find((g) => g.id === failoverCfg.backupGatewayId && g.id !== selected.id) ??
       eligible.find((g) => g.id !== selected.id)
 

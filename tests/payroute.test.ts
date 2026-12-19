@@ -42,6 +42,28 @@ import {
   saveAppSettings,
 } from '../src/services/settingsService'
 import { submitLoginPlaceholder } from '../src/services/authService'
+import { submitMerchantOnboarding } from '../src/services/merchantOnboardingService'
+import { reviewMerchantApplication } from '../src/services/merchantVerificationService'
+import {
+  createDefaultMerchantConfig,
+  saveMerchantPaymentConfig,
+  saveMerchantRoutingConfig,
+} from '../src/services/merchantConfigurationService'
+import {
+  assignMerchantToGroup,
+  createMerchantGroup,
+  getMerchantGroups,
+} from '../src/services/merchantGroupService'
+import {
+  buildMerchantAnalyticsCsv,
+  getMerchantAnalytics,
+} from '../src/services/merchantAnalyticsService'
+import { getMerchantAuditLogs } from '../src/services/merchantAuditService'
+import {
+  getMerchantById,
+  transitionMerchantStatus,
+} from '../src/services/merchantService'
+import { filterRecordsByTenant } from '../src/utils/tenantContext'
 import { INITIAL_MANAGED_GATEWAYS } from '../src/data/phase5MockData'
 
 // Provide a clean in-memory localStorage mock for Node test execution
@@ -413,6 +435,132 @@ await test('submitLoginPlaceholder avoids fake auth and targets future Spring Bo
   })
   assert.equal(res.connected, false)
   assert.match(res.endpoint, /\/api\/v1\/auth\/login$/)
+})
+
+// 11. Phase 6: Merchant onboarding, verification, status transitions & audit logs
+await test('Merchant onboarding, verification approval/rejection, status transitions, and audit logs work', () => {
+  const onboarded = submitMerchantOnboarding({
+    merchantName: 'Phase6 Store',
+    registeredBusinessName: 'Phase6 Store Pvt Ltd',
+    businessType: 'Private Limited',
+    industry: 'Retail',
+    businessCategory: 'Retail',
+    registrationNumber: 'SIM-P6-101',
+    website: 'https://phase6.sim',
+    description: 'Simulated merchant',
+    contactPerson: 'Test User',
+    email: 'p6store@merchant.sim',
+    contactPhone: '+91-98000-22222',
+    country: 'IN',
+    state: 'KA',
+    city: 'Bengaluru',
+    address: '10 MG Road',
+    businessRegFile: 'reg_sim.pdf',
+    taxIdFile: 'tax_sim.pdf',
+    addressProofFile: 'addr_sim.pdf',
+    supportedCurrencies: ['INR'],
+    supportedMethods: ['UPI'],
+    minAmountMajor: '1',
+    maxAmountMajor: '10000',
+    assignedGatewayId: 'gw-razorpay',
+    processingFeePercent: '1.5',
+  })
+  assert.equal(onboarded.success, true)
+  const mId = onboarded.merchant!.merchantId
+  assert.equal(onboarded.merchant!.status, 'Pending')
+
+  const badReject = reviewMerchantApplication({
+    merchantId: mId,
+    decision: 'Reject',
+    comments: '',
+  })
+  assert.equal(badReject.success, false)
+
+  const approved = reviewMerchantApplication({
+    merchantId: mId,
+    decision: 'Approve',
+    comments: 'Looks good',
+  })
+  assert.equal(approved.success, true)
+  assert.equal(getMerchantById(mId)?.status, 'Active')
+
+  const suspended = transitionMerchantStatus(mId, 'Suspended')
+  assert.equal(suspended.success, true)
+  assert.equal(getMerchantById(mId)?.status, 'Suspended')
+
+  const logs = getMerchantAuditLogs(mId)
+  assert.ok(logs.some((l) => l.eventType === 'MERCHANT_CREATED'))
+  assert.ok(logs.some((l) => l.eventType === 'VERIFICATION_ACTION'))
+  assert.ok(logs.some((l) => l.eventType === 'STATUS_CHANGED'))
+})
+
+// 12. Phase 6: Merchant configuration & Phase 5 routing integration
+await test('Merchant payment/routing config validates and governs Phase 5 routing engine', () => {
+  const defaults = createDefaultMerchantConfig('MER-101')
+  const invalidPay = saveMerchantPaymentConfig('MER-101', {
+    ...defaults.payment,
+    minTransactionMinor: 50000,
+    maxTransactionMinor: 1000,
+  })
+  assert.equal(invalidPay.success, false)
+
+  const validPay = saveMerchantPaymentConfig('MER-101', {
+    ...defaults.payment,
+    enabledMethods: {
+      UPI: true,
+      'Credit Card': false,
+      'Debit Card': true,
+      'Net Banking': false,
+      Wallet: false,
+    },
+  })
+  assert.equal(validPay.success, true)
+
+  const invalidWeightRouting = saveMerchantRoutingConfig('MER-101', {
+    ...defaults.routing,
+    defaultStrategy: 'Weighted',
+    assignedGatewayIds: ['gw-razorpay', 'gw-stripe'],
+    weightedDistribution: { 'gw-razorpay': 50, 'gw-stripe': 20 },
+  })
+  assert.equal(invalidWeightRouting.success, false)
+
+  const blockedRouting = simulateIntelligentRouting({
+    amountMinor: 10000,
+    currency: 'INR',
+    country: 'IN',
+    paymentMethod: 'Credit Card',
+    merchantId: 'MER-101',
+    merchantName: 'Apex Retail India',
+    strategy: 'Smart',
+  })
+  assert.equal(blockedRouting.finalStatus, 'Payment Failed')
+})
+
+// 13. Phase 6: Merchant groups, analytics CSV, and tenant isolation
+await test('Merchant groups, analytics CSV export, and tenant isolation filter work', () => {
+  const grpRes = createMerchantGroup({
+    name: 'VIP Fintech',
+    description: 'High volume',
+    defaultStrategy: 'Smart',
+    defaultFeePercent: 1.5,
+  })
+  assert.equal(grpRes.success, true)
+  assignMerchantToGroup('MER-101', grpRes.group!.id)
+  assert.ok(
+    getMerchantGroups().some(
+      (g) => g.id === grpRes.group!.id && g.merchantIds.includes('MER-101')
+    )
+  )
+
+  const analytics = getMerchantAnalytics({
+    merchantId: 'MER-101',
+    dateWindow: '90d',
+  })
+  const csv = buildMerchantAnalyticsCsv(analytics.filteredTransactions)
+  assert.match(csv, /^Transaction ID,/)
+
+  const scoped = filterRecordsByTenant(analytics.filteredTransactions, 'MER-101')
+  assert.ok(scoped.every((t) => t.merchantId === 'MER-101'))
 })
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`)

@@ -15,6 +15,12 @@ import FailoverManagement from '../pages/FailoverManagement'
 import RoutingRules from '../pages/RoutingRules'
 import Analytics from '../pages/Analytics'
 import Merchants from '../pages/Merchants'
+import MerchantAnalytics from '../pages/MerchantAnalytics'
+import MerchantAuditLogs from '../pages/MerchantAuditLogs'
+import MerchantDetails from '../pages/MerchantDetails'
+import MerchantGroups from '../pages/MerchantGroups'
+import MerchantOnboarding from '../pages/MerchantOnboarding'
+import MerchantVerification from '../pages/MerchantVerification'
 import NotFound from '../pages/NotFound'
 import SettingsPage from '../pages/SettingsPage'
 
@@ -39,6 +45,12 @@ export default function AppRoutes() {
       <Route path="/gateway-analytics" element={<GatewayAnalytics />} />
       <Route path="/analytics" element={<Analytics />} />
       <Route path="/merchants" element={<Merchants />} />
+      <Route path="/merchants/onboarding" element={<MerchantOnboarding />} />
+      <Route path="/merchants/verification" element={<MerchantVerification />} />
+      <Route path="/merchants/groups" element={<MerchantGroups />} />
+      <Route path="/merchants/analytics" element={<MerchantAnalytics />} />
+      <Route path="/merchants/audit-logs" element={<MerchantAuditLogs />} />
+      <Route path="/merchants/:merchantId" element={<MerchantDetails />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>

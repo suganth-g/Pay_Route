@@ -1,4 +1,5 @@
 import { getGatewayById } from '../services/gatewayService'
+import { getMerchantById } from '../services/merchantService'
 
 export interface BreadcrumbItem {
   label: string
@@ -110,6 +111,61 @@ export const APP_ROUTE_METAS: RouteMeta[] = [
     searchable: true,
   },
   {
+    path: '/merchants/onboarding',
+    title: 'Merchant Onboarding',
+    description: '5-step simulated merchant onboarding wizard',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Merchants', path: '/merchants' },
+      { label: 'Onboarding' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/merchants/verification',
+    title: 'Merchant Verification',
+    description: 'Review and approve simulated merchant onboarding applications',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Merchants', path: '/merchants' },
+      { label: 'Verification' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/merchants/groups',
+    title: 'Merchant Groups',
+    description: 'Group merchants with shared routing strategies and fees',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Merchants', path: '/merchants' },
+      { label: 'Groups' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/merchants/analytics',
+    title: 'Merchant Analytics',
+    description: 'Analyze merchant volume, refunds, and method mix',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Merchants', path: '/merchants' },
+      { label: 'Analytics' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/merchants/audit-logs',
+    title: 'Merchant Audit Logs',
+    description: 'Append-only simulated merchant activity and config audit log',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Merchants', path: '/merchants' },
+      { label: 'Audit Logs' },
+    ],
+    searchable: true,
+  },
+  {
     path: '/settings',
     title: 'Settings',
     description: 'Configure PayRoute workspace, appearance, and display preferences',
@@ -153,6 +209,30 @@ export function getRouteMetadata(pathname: string): RouteMeta {
         { label: 'Gateway Management', path: '/gateways' },
         { label: gateway ? gateway.name : 'Gateway Details' },
       ],
+    }
+  }
+
+  if (pathname.startsWith('/merchants/')) {
+    const subRoutes = [
+      '/merchants/onboarding',
+      '/merchants/verification',
+      '/merchants/groups',
+      '/merchants/analytics',
+      '/merchants/audit-logs',
+    ]
+    if (!subRoutes.includes(pathname)) {
+      const id = decodeURIComponent(pathname.replace('/merchants/', ''))
+      const merchant = getMerchantById(id)
+      return {
+        path: pathname,
+        title: merchant ? merchant.merchantName : 'Merchant Profile',
+        description: `Merchant profile ${id}`,
+        breadcrumbs: [
+          { label: 'PayRoute', path: '/' },
+          { label: 'Merchants', path: '/merchants' },
+          { label: merchant ? merchant.merchantName : id },
+        ],
+      }
     }
   }
 

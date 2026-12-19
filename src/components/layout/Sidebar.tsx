@@ -12,6 +12,9 @@ import {
   TrendingUp,
   BarChart3,
   Users,
+  UserPlus,
+  ClipboardCheck,
+  Layers,
   Settings,
   X,
   ChevronLeft,
@@ -40,6 +43,9 @@ const navItems = [
   { label: 'Gateway Analytics', path: '/gateway-analytics', icon: TrendingUp },
   { label: 'Analytics', path: '/analytics', icon: BarChart3 },
   { label: 'Merchants', path: '/merchants', icon: Users },
+  { label: 'Merchant Onboarding', path: '/merchants/onboarding', icon: UserPlus },
+  { label: 'Verification Queue', path: '/merchants/verification', icon: ClipboardCheck },
+  { label: 'Merchant Groups', path: '/merchants/groups', icon: Layers },
   { label: 'Settings', path: '/settings', icon: Settings },
 ]
 
@@ -132,6 +138,18 @@ export default function Sidebar({
                 return (
                   location.pathname === '/payments' ||
                   location.pathname.startsWith('/payments/')
+                )
+              }
+              if (path === '/merchants') {
+                const subRoutes = [
+                  '/merchants/onboarding',
+                  '/merchants/verification',
+                  '/merchants/groups',
+                ]
+                if (subRoutes.includes(location.pathname)) return false
+                return (
+                  location.pathname === '/merchants' ||
+                  location.pathname.startsWith('/merchants/')
                 )
               }
               return location.pathname === path

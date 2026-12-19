@@ -12,6 +12,7 @@ import { getTransactions } from '../../services/simulationService'
 import { getRefunds } from '../../services/refundService'
 import { getGateways } from '../../services/gatewayService'
 import { getFailoverEvents } from '../../services/failoverEngine'
+import { getMerchantNotifications } from '../../services/merchantAuditService'
 import { getAppSettings } from '../../services/settingsService'
 
 interface NotificationItem {
@@ -37,6 +38,19 @@ function loadReadIds(): string[] {
 function buildNotifications(): NotificationItem[] {
   const items: NotificationItem[] = []
   const prefs = getAppSettings().notifications
+
+  if (prefs.systemAlerts) {
+    for (const mn of getMerchantNotifications().slice(0, 4)) {
+      items.push({
+        id: mn.id,
+        type: mn.eventType === 'REJECTED' || mn.eventType === 'SUSPENDED' ? 'failure' : 'simulation',
+        title: mn.title,
+        description: mn.description,
+        timestamp: mn.timestamp,
+        path: mn.path,
+      })
+    }
+  }
 
   if (prefs.gatewayFailure) {
     for (const gw of getGateways()) {
