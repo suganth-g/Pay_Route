@@ -11,8 +11,8 @@ import type {
 import {
   METHOD_METADATA_LABELS,
   SIMULATION_GATEWAYS,
-  SIMULATION_MERCHANTS,
 } from '../data/simulationMockData'
+import { getMerchants } from '../services/merchantService'
 import {
   createSimulatedPayment,
   getTransactions,
@@ -88,9 +88,10 @@ function buildInitialSteps(): ProcessingStepState[] {
 }
 
 export default function PaymentSimulator() {
+  const merchants = getMerchants()
   const defaultCurrency = getAppSettings().paymentDisplay.defaultCurrency
   const [referenceId, setReferenceId] = useState<string>(() => generateReferenceId())
-  const [merchantId, setMerchantId] = useState<string>(SIMULATION_MERCHANTS[0].merchantId)
+  const [merchantId, setMerchantId] = useState<string>(merchants[0]?.merchantId ?? 'MER-101')
   const [amountInput, setAmountInput] = useState<string>('2450.00')
   const [currency, setCurrency] = useState<CurrencyCode>(defaultCurrency)
   const [paymentMethod, setPaymentMethod] = useState<SimulationPaymentMethod>('UPI')
@@ -157,8 +158,7 @@ export default function PaymentSimulator() {
     setFormError(null)
 
     const merchant =
-      SIMULATION_MERCHANTS.find((m) => m.merchantId === merchantId) ??
-      SIMULATION_MERCHANTS[0]
+      merchants.find((m) => m.merchantId === merchantId) ?? merchants[0]
     const amountMinor = Math.round(parsedAmount * 100)
     const { gateway, reason } = resolveSmartGateway(preferredGateway, paymentMethod)
 
@@ -312,7 +312,7 @@ export default function PaymentSimulator() {
                 disabled={isRunning}
                 className="w-full rounded-lg border border-surface-300 bg-surface-50 px-3 py-2 text-sm text-navy-900 focus:border-primary-500 focus:outline-none disabled:bg-surface-100"
               >
-                {SIMULATION_MERCHANTS.map((m) => (
+                {merchants.map((m) => (
                   <option key={m.merchantId} value={m.merchantId}>
                     {m.merchantName} ({m.merchantId})
                   </option>

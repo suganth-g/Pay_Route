@@ -214,11 +214,13 @@ export default function RoutingRuleModal({
                   }}
                   className="w-full rounded-lg border border-surface-300 px-3 py-2 text-sm"
                 >
-                  <option value="Smart">Smart (Highest Score)</option>
-                  <option value="Cost-Based">Cost-Based (Lowest Fee)</option>
-                  <option value="Latency-Based">Latency-Based (Fastest)</option>
-                  <option value="Priority">Priority Based</option>
-                  <option value="Weighted">Weighted Distribution</option>
+                  <option value="Best Performance">Best Performance</option>
+                  <option value="Lowest Cost">Lowest Cost</option>
+                  <option value="Highest Success Rate">Highest Success Rate</option>
+                  <option value="Priority Based">Priority Based</option>
+                  <option value="Weighted Distribution">Weighted Distribution</option>
+                  <option value="Rule Based">Rule Based</option>
+                  <option value="Latency-Based">Latency-Based</option>
                   <option value="Failover">Failover</option>
                 </select>
               </div>

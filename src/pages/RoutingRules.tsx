@@ -12,6 +12,7 @@ import { getGateways } from '../services/gatewayService'
 import PageHeader from '../components/common/PageHeader'
 import Card from '../components/ui/Card'
 import RoutingRuleModal from '../components/routing/RoutingRuleModal'
+import RoutingSubNav from '../components/routing/RoutingSubNav'
 
 export default function RoutingRules() {
   const [refreshTick, setRefreshTick] = useState(0)
@@ -57,6 +58,8 @@ export default function RoutingRules() {
           Create Rule
         </button>
       </div>
+
+      <RoutingSubNav />
 
       <div className="space-y-3">
         {rules.map((rule: RoutingRule) => {

@@ -16,10 +16,10 @@ export interface RouteMeta {
 
 export const APP_ROUTE_METAS: RouteMeta[] = [
   {
-    path: '/',
+    path: '/overview',
     title: 'Overview',
     description: 'Payment orchestration overview and simulated telemetry',
-    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Overview' }],
+    breadcrumbs: [{ label: 'PayRoute', path: '/overview' }, { label: 'Overview' }],
     searchable: true,
   },
   {
@@ -65,6 +65,17 @@ export const APP_ROUTE_METAS: RouteMeta[] = [
     searchable: true,
   },
   {
+    path: '/routing/engine',
+    title: 'Routing Engine',
+    description: 'Configure global routing strategy and scoring weights',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Intelligent Routing', path: '/routing' },
+      { label: 'Routing Engine' },
+    ],
+    searchable: true,
+  },
+  {
     path: '/routing/rules',
     title: 'Routing Rules',
     description: 'Configure priority-ordered custom payment routing rules',
@@ -72,6 +83,72 @@ export const APP_ROUTE_METAS: RouteMeta[] = [
       { label: 'PayRoute', path: '/' },
       { label: 'Intelligent Routing', path: '/routing' },
       { label: 'Routing Rules' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/routing/performance',
+    title: 'Gateway Performance Intelligence',
+    description: 'Compare gateway routing scores, latencies, and error rates',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Intelligent Routing', path: '/routing' },
+      { label: 'Gateway Performance' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/routing/failover',
+    title: 'Gateway Failover',
+    description: 'Configure primary/backup failover and retry policies',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Intelligent Routing', path: '/routing' },
+      { label: 'Failover Policy' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/routing/circuit-breaker',
+    title: 'Circuit Breaker Management',
+    description: 'Manage CLOSED, OPEN, and HALF_OPEN gateway circuit breakers',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Intelligent Routing', path: '/routing' },
+      { label: 'Circuit Breakers' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/routing/analytics',
+    title: 'Routing Analytics',
+    description: 'Analyze routing strategy utilization and gateway distribution',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Intelligent Routing', path: '/routing' },
+      { label: 'Routing Analytics' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/routing/simulator',
+    title: 'Routing Simulator',
+    description: 'Interactive routing simulator and decision trace viewer',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Intelligent Routing', path: '/routing' },
+      { label: 'Interactive Simulator' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/routing/history',
+    title: 'Routing History',
+    description: 'Audit and inspect historical routing decisions',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Intelligent Routing', path: '/routing' },
+      { label: 'Routing History' },
     ],
     searchable: true,
   },
@@ -236,9 +313,9 @@ export function getRouteMetadata(pathname: string): RouteMeta {
     }
   }
 
-  if (pathname === '/overview') {
-    const overviewMeta = APP_ROUTE_METAS.find((r) => r.path === '/')
-    if (overviewMeta) return overviewMeta
+  if (pathname === '/') {
+    const loginMeta = APP_ROUTE_METAS.find((r) => r.path === '/login')
+    if (loginMeta) return loginMeta
   }
 
   if (pathname === '/routing-rules') {

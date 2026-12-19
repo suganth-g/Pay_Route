@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import Overview from '../pages/Overview'
 import Payments from '../pages/Payments'
 import PaymentDetails from '../pages/PaymentDetails'
@@ -9,9 +9,14 @@ import Gateways from '../pages/Gateways'
 import GatewayDetails from '../pages/GatewayDetails'
 import GatewayHealth from '../pages/GatewayHealth'
 import GatewayAnalytics from '../pages/GatewayAnalytics'
+import GatewayPerformanceIntelligence from '../pages/GatewayPerformanceIntelligence'
 import IntelligentRouting from '../pages/IntelligentRouting'
 import Login from '../pages/Login'
+import CircuitBreakerManagement from '../pages/CircuitBreakerManagement'
 import FailoverManagement from '../pages/FailoverManagement'
+import RoutingAnalytics from '../pages/RoutingAnalytics'
+import RoutingEngineConfig from '../pages/RoutingEngineConfig'
+import RoutingHistory from '../pages/RoutingHistory'
 import RoutingRules from '../pages/RoutingRules'
 import Analytics from '../pages/Analytics'
 import Merchants from '../pages/Merchants'
@@ -27,7 +32,7 @@ import SettingsPage from '../pages/SettingsPage'
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Overview />} />
+      <Route path="/" element={<Login />} />
       <Route path="/overview" element={<Overview />} />
       <Route path="/login" element={<Login />} />
       <Route path="/payments" element={<Payments />} />
@@ -38,8 +43,15 @@ export default function AppRoutes() {
       <Route path="/gateways" element={<Gateways />} />
       <Route path="/gateways/:id" element={<GatewayDetails />} />
       <Route path="/routing" element={<IntelligentRouting />} />
+      <Route path="/routing/engine" element={<RoutingEngineConfig />} />
       <Route path="/routing/rules" element={<RoutingRules />} />
-      <Route path="/routing-rules" element={<RoutingRules />} />
+      <Route path="/routing/performance" element={<GatewayPerformanceIntelligence />} />
+      <Route path="/routing/failover" element={<FailoverManagement />} />
+      <Route path="/routing/circuit-breaker" element={<CircuitBreakerManagement />} />
+      <Route path="/routing/analytics" element={<RoutingAnalytics />} />
+      <Route path="/routing/simulator" element={<IntelligentRouting />} />
+      <Route path="/routing/history" element={<RoutingHistory />} />
+      <Route path="/routing-rules" element={<Navigate to="/routing/rules" replace />} />
       <Route path="/gateway-health" element={<GatewayHealth />} />
       <Route path="/failover" element={<FailoverManagement />} />
       <Route path="/gateway-analytics" element={<GatewayAnalytics />} />

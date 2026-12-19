@@ -62,6 +62,12 @@ export type RoutingStrategy =
   | 'Cost-Based'
   | 'Latency-Based'
   | 'Failover'
+  | 'Best Performance'
+  | 'Lowest Cost'
+  | 'Highest Success Rate'
+  | 'Priority Based'
+  | 'Weighted Distribution'
+  | 'Rule Based'
 
 export interface RoutingRuleCondition {
   minAmountMinor?: number

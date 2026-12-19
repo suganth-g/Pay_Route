@@ -8,54 +8,9 @@ import { safeReadArray, safeWriteJson } from '../utils/storageHelpers'
 const AUDIT_STORAGE_KEY = 'payroute_merchant_audit_v1'
 const MERCHANT_NOTIF_KEY = 'payroute_merchant_notifications_v1'
 
-const INITIAL_AUDIT_LOGS: MerchantAuditEntry[] = [
-  {
-    eventId: 'AUD-1001',
-    merchantId: 'MER-101',
-    merchantName: 'Apex Retail India',
-    eventType: 'VERIFICATION_ACTION',
-    description: 'Application verified and approved in simulated onboarding review.',
-    previousValue: 'Under Review',
-    newValue: 'Active',
-    timestamp: '2026-06-15T10:30:00.000Z',
-    actor: 'Admin (Simulated Reviewer)',
-  },
-  {
-    eventId: 'AUD-1002',
-    merchantId: 'MER-102',
-    merchantName: 'NovaCloud SaaS',
-    eventType: 'ROUTING_UPDATED',
-    description: 'Assigned Smart Routing with Stripe Global primary.',
-    previousValue: 'Priority',
-    newValue: 'Smart',
-    timestamp: '2026-07-02T14:15:00.000Z',
-    actor: 'Admin (Simulated)',
-  },
-  {
-    eventId: 'AUD-1003',
-    merchantId: 'MER-105',
-    merchantName: 'FinEdge Learning',
-    eventType: 'STATUS_CHANGED',
-    description: 'Merchant marked Inactive pending updated verification info.',
-    previousValue: 'Active',
-    newValue: 'Inactive',
-    timestamp: '2026-10-04T09:00:00.000Z',
-    actor: 'Admin (Simulated)',
-  },
-]
+const INITIAL_AUDIT_LOGS: MerchantAuditEntry[] = []
 
-const INITIAL_MERCHANT_NOTIFICATIONS: MerchantNotificationItem[] = [
-  {
-    id: 'mnotif-101',
-    merchantId: 'MER-106',
-    merchantName: 'MetroMart Grocery',
-    eventType: 'SUBMITTED',
-    title: 'Merchant Application Submitted: MetroMart Grocery',
-    description: 'Awaiting simulated verification review.',
-    timestamp: '2026-12-18T11:00:00.000Z',
-    path: '/merchants/verification',
-  },
-]
+const INITIAL_MERCHANT_NOTIFICATIONS: MerchantNotificationItem[] = []
 
 export function getMerchantAuditLogs(merchantId?: string): MerchantAuditEntry[] {
   const logs = safeReadArray<MerchantAuditEntry>(

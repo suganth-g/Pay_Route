@@ -21,6 +21,12 @@ import {
   saveTransactionsToStorage,
 } from './simulationService'
 import { getMerchantConfiguration } from './merchantConfigurationService'
+import { getMerchantById } from './merchantService'
+import {
+  appendRoutingHistory,
+  getRoutingEngineSettings,
+} from './routingHistoryService'
+import type { RoutingEngineSettings } from '../types'
 import { METHOD_METADATA_LABELS } from '../data/simulationMockData'
 import { getLifecycleCategory } from '../utils/lifecycleHelpers'
 
@@ -33,6 +39,7 @@ export interface SimulateRoutingInput {
   merchantName: string
   strategy: RoutingStrategy
   simulatePrimaryFailure?: boolean
+  referenceId?: string
 }
 
 function mapToPhase4GatewayId(name: string): GatewayId {
@@ -44,22 +51,45 @@ function mapToPhase4GatewayId(name: string): GatewayId {
   return 'Gateway C'
 }
 
-function scoreGatewaySmart(gw: ManagedGateway): number {
-  const successComponent = gw.successRate * 0.45
-  const latencyComponent = Math.max(0, 100 - gw.avgLatencyMs / 10) * 0.25
-  const costComponent = Math.max(0, 100 - gw.feePercent * 20) * 0.15
-  const availComponent = gw.availabilityPercent * 0.15
+export function scoreGatewaySmart(
+  gw: ManagedGateway,
+  settings?: RoutingEngineSettings
+): number {
+  const weights = settings?.performanceWeights ?? {
+    successRate: 45,
+    latency: 25,
+    cost: 15,
+    availability: 15,
+  }
+  const successComponent = gw.successRate * (weights.successRate / 100)
+  const latencyComponent =
+    Math.max(0, 100 - gw.avgLatencyMs / 10) * (weights.latency / 100)
+  const costComponent =
+    Math.max(0, 100 - gw.feePercent * 20) * (weights.cost / 100)
+  const availComponent = gw.availabilityPercent * (weights.availability / 100)
   return Number(
     (successComponent + latencyComponent + costComponent + availComponent).toFixed(2)
   )
 }
 
-function pickWeightedGateway(eligible: ManagedGateway[]): ManagedGateway {
+function pickWeightedGatewayDeterministic(
+  eligible: ManagedGateway[],
+  seedText?: string
+): ManagedGateway {
   const totalWeight = eligible.reduce((sum, g) => sum + Math.max(1, g.weightPercent), 0)
-  let roll = Math.random() * totalWeight
+  let roll: number
+  if (seedText && seedText.trim().length > 0) {
+    let hash = 0
+    for (let i = 0; i < seedText.length; i++) {
+      hash = (hash * 31 + seedText.charCodeAt(i)) >>> 0
+    }
+    roll = hash % totalWeight
+  } else {
+    roll = Math.random() * totalWeight
+  }
   for (const gw of eligible) {
     roll -= Math.max(1, gw.weightPercent)
-    if (roll <= 0) return gw
+    if (roll < 0) return gw
   }
   return eligible[0]
 }
@@ -68,7 +98,65 @@ export function simulateIntelligentRouting(
   input: SimulateRoutingInput
 ): RoutingDecisionResult {
   const now = new Date()
+  const engineSettings = getRoutingEngineSettings()
+  const existingTxns = getTransactions()
+  const providedRef = input.referenceId?.trim()
+
+  // Duplicate transaction protection check
+  if (
+    engineSettings.enableDuplicateProtection &&
+    providedRef &&
+    existingTxns.some(
+      (t) => t.referenceId.toLowerCase() === providedRef.toLowerCase()
+    )
+  ) {
+    const blockedResult: RoutingDecisionResult = {
+      id: `rt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      strategyUsed: input.strategy,
+      selectedGatewayId: null,
+      selectedGatewayName: null,
+      originalGatewayName: null,
+      finalGatewayName: null,
+      rejectedGateways: [],
+      matchedRules: [],
+      gatewayScores: [],
+      retryCount: 0,
+      failoverHistory: [`Duplicate reference blocked: ${providedRef}`],
+      executionTimeline: [
+        {
+          step: 'Duplicate Protection Check',
+          status: 'failed',
+          detail: `Transaction reference "${providedRef}" already exists. Blocked duplicate execution.`,
+          timestamp: now.toISOString(),
+          durationMs: 10,
+        },
+      ],
+      finalStatus: 'Payment Failed',
+      processingFeeMinor: 0,
+      responseTimeMs: 10,
+      explanation: `Duplicate transaction protection rejected reference "${providedRef}".`,
+      timestamp: now.toISOString(),
+    }
+
+    appendRoutingHistory({
+      ...blockedResult,
+      merchantId: input.merchantId,
+      merchantName: input.merchantName,
+      amountMinor: input.amountMinor,
+      currency: input.currency,
+      paymentMethod: input.paymentMethod,
+      referenceId: providedRef,
+      duplicateBlocked: true,
+    })
+
+    return blockedResult
+  }
+
   const allGateways = getGateways()
+  const merchantRecord = getMerchantById(input.merchantId)
+  const merchantBlocked =
+    merchantRecord &&
+    (merchantRecord.status === 'Suspended' || merchantRecord.status === 'Rejected')
   const merchantConfig = getMerchantConfiguration(input.merchantId)
   const rejectedGateways: { gatewayName: string; reason: string }[] = []
   const eligible: ManagedGateway[] = []
@@ -82,6 +170,13 @@ export function simulateIntelligentRouting(
     input.amountMinor <= merchantConfig.payment.maxTransactionMinor
 
   for (const gw of allGateways) {
+    if (merchantBlocked) {
+      rejectedGateways.push({
+        gatewayName: gw.name,
+        reason: `Merchant ${input.merchantId} is ${merchantRecord?.status}.`,
+      })
+      continue
+    }
     if (!methodAllowedForMerchant) {
       rejectedGateways.push({
         gatewayName: gw.name,
@@ -194,8 +289,8 @@ export function simulateIntelligentRouting(
       durationMs: 25,
     })
 
-    return {
-      id: `rt-${Date.now().toString(36)}`,
+    const failedDecision: RoutingDecisionResult = {
+      id: `rt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
       strategyUsed: effectiveStrategy,
       selectedGatewayId: null,
       selectedGatewayName: null,
@@ -210,9 +305,21 @@ export function simulateIntelligentRouting(
       finalStatus: 'Payment Failed',
       processingFeeMinor: 0,
       responseTimeMs: 70,
-      explanation: 'All configured gateways were filtered out by status, limits, or currency/method support.',
+      explanation: 'All configured gateways were filtered out by merchant configuration, gateway status, circuit breakers, limits, or currency/method support.',
       timestamp: now.toISOString(),
     }
+
+    appendRoutingHistory({
+      ...failedDecision,
+      merchantId: input.merchantId,
+      merchantName: input.merchantName,
+      amountMinor: input.amountMinor,
+      currency: input.currency,
+      paymentMethod: input.paymentMethod,
+      referenceId: providedRef || `REF-RT-${Date.now().toString().slice(-6)}`,
+    })
+
+    return failedDecision
   }
 
   // Score eligible gateways
@@ -220,7 +327,7 @@ export function simulateIntelligentRouting(
     gatewayId: gw.id,
     gatewayName: gw.name,
     eligible: true,
-    score: scoreGatewaySmart(gw),
+    score: scoreGatewaySmart(gw, engineSettings),
     reason: `Success ${gw.successRate}%, Latency ${gw.avgLatencyMs}ms, Fee ${gw.feePercent}%`,
   }))
 
@@ -246,25 +353,39 @@ export function simulateIntelligentRouting(
 
   if (!selectionReason) {
     switch (effectiveStrategy) {
-      case 'Smart': {
+      case 'Smart':
+      case 'Best Performance': {
         const sorted = [...eligible].sort(
-          (a, b) => scoreGatewaySmart(b) - scoreGatewaySmart(a)
+          (a, b) =>
+            scoreGatewaySmart(b, engineSettings) -
+            scoreGatewaySmart(a, engineSettings)
         )
         selected = sorted[0]
-        selectionReason = `Highest Smart Score (${scoreGatewaySmart(selected)}).`
+        selectionReason = `Highest Performance Score (${scoreGatewaySmart(
+          selected,
+          engineSettings
+        )}).`
         break
       }
-      case 'Weighted': {
+      case 'Highest Success Rate': {
+        const sorted = [...eligible].sort((a, b) => b.successRate - a.successRate)
+        selected = sorted[0]
+        selectionReason = `Highest success rate (${selected.successRate}%).`
+        break
+      }
+      case 'Weighted':
+      case 'Weighted Distribution': {
         const weightedList = eligible.map((g) => ({
           ...g,
           weightPercent:
             merchantConfig.routing.weightedDistribution[g.id] ?? g.weightPercent,
         }))
-        selected = pickWeightedGateway(weightedList)
+        selected = pickWeightedGatewayDeterministic(weightedList, providedRef)
         selectionReason = `Selected via Weighted distribution (${selected.weightPercent}% weight).`
         break
       }
-      case 'Priority': {
+      case 'Priority':
+      case 'Priority Based': {
         const sorted = [...eligible].sort(
           (a, b) =>
             (merchantConfig.routing.gatewayPriorities[a.id] ?? a.priority) -
@@ -276,7 +397,8 @@ export function simulateIntelligentRouting(
         selectionReason = `Highest priority eligible gateway (Priority #${prio}).`
         break
       }
-      case 'Cost-Based': {
+      case 'Cost-Based':
+      case 'Lowest Cost': {
         const sorted = [...eligible].sort((a, b) => a.feePercent - b.feePercent)
         selected = sorted[0]
         selectionReason = `Lowest processing fee (${selected.feePercent}%).`
@@ -286,6 +408,18 @@ export function simulateIntelligentRouting(
         const sorted = [...eligible].sort((a, b) => a.avgLatencyMs - b.avgLatencyMs)
         selected = sorted[0]
         selectionReason = `Lowest average latency (${selected.avgLatencyMs} ms).`
+        break
+      }
+      case 'Rule Based': {
+        const sorted = [...eligible].sort(
+          (a, b) =>
+            scoreGatewaySmart(b, engineSettings) -
+            scoreGatewaySmart(a, engineSettings)
+        )
+        selected = sorted[0]
+        selectionReason = winningRule
+          ? `Selected by matching rule "${winningRule.name}".`
+          : `No explicit rule matched; fell back to Best Performance (${selected.name}).`
         break
       }
       case 'Failover': {
@@ -394,10 +528,15 @@ export function simulateIntelligentRouting(
   })
 
   // Persist into Phase 4 Simulated Transactions ledger
-  const txnId = `TXN-SIM-${Math.floor(1000 + Math.random() * 9000)}`
+  const existingIds = new Set(existingTxns.map((t) => t.id))
+  let txnId = `TXN-SIM-${Math.floor(1000 + Math.random() * 9000)}`
+  while (existingIds.has(txnId)) {
+    txnId = `TXN-SIM-${Math.floor(1000 + Math.random() * 9000)}`
+  }
+  const finalRefId = providedRef || `REF-RT-${Date.now().toString().slice(-6)}`
   const newTxn: SimulatedTransaction = {
     id: txnId,
-    referenceId: `REF-RT-${Date.now().toString().slice(-6)}`,
+    referenceId: finalRefId,
     merchantId: input.merchantId,
     merchantName: input.merchantName,
     amountMinor: input.amountMinor,
@@ -459,11 +598,10 @@ export function simulateIntelligentRouting(
     processingFeeMinor,
   }
 
-  const existingTxns = getTransactions()
   saveTransactionsToStorage([newTxn, ...existingTxns])
 
-  return {
-    id: `rt-${Date.now().toString(36)}`,
+  const decisionResult: RoutingDecisionResult = {
+    id: `rt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
     strategyUsed: effectiveStrategy,
     selectedGatewayId: finalGateway.id,
     selectedGatewayName: finalGateway.name,
@@ -483,4 +621,17 @@ export function simulateIntelligentRouting(
     }`.trim(),
     timestamp: now.toISOString(),
   }
+
+  appendRoutingHistory({
+    ...decisionResult,
+    merchantId: input.merchantId,
+    merchantName: input.merchantName,
+    amountMinor: input.amountMinor,
+    currency: input.currency,
+    paymentMethod: input.paymentMethod,
+    referenceId: finalRefId,
+    transactionId: txnId,
+  })
+
+  return decisionResult
 }

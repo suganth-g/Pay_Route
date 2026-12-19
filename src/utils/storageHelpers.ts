@@ -63,3 +63,35 @@ export function safeWriteJson(key: string, value: unknown): void {
     // Ignore storage quota or private browsing errors
   }
 }
+
+export const PAYROUTE_STORAGE_KEYS = [
+  'payroute_simulated_transactions_v1',
+  'payroute_simulated_refunds_v1',
+  'payroute_managed_gateways_v1',
+  'payroute_routing_rules_v1',
+  'payroute_failover_config_v1',
+  'payroute_failover_events_v1',
+  'payroute_health_events_v1',
+  'payroute_managed_merchants_v1',
+  'payroute_merchant_configs_v1',
+  'payroute_merchant_groups_v1',
+  'payroute_merchant_audit_v1',
+  'payroute_merchant_notifications_v1',
+  'payroute_routing_history_v1',
+  'payroute_routing_engine_settings_v1',
+  'payroute_app_settings_v1',
+  'payroute_read_notifications_v1',
+  'payroute_simulated_tenant_v1',
+] as const
+
+export function clearAllPayRouteData(): void {
+  const storage = getBrowserStorage()
+  if (!storage) return
+  try {
+    for (const key of PAYROUTE_STORAGE_KEYS) {
+      storage.removeItem(key)
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}

@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { CheckCircle2, RotateCcw, Save } from 'lucide-react'
+import { CheckCircle2, RotateCcw, Save, Trash2 } from 'lucide-react'
 import type { CurrencyCode, SimulationPaymentMethod } from '../types'
 import {
+  DEFAULT_APP_SETTINGS,
   getAppSettings,
   resetAppSettings,
   saveAppSettings,
   type AppSettings,
 } from '../services/settingsService'
+import { clearAllPayRouteData } from '../utils/storageHelpers'
 import PageHeader from '../components/common/PageHeader'
 import SettingsSection from '../components/settings/SettingsSection'
 import SettingsToggle from '../components/settings/SettingsToggle'
@@ -15,6 +17,7 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<AppSettings>(() => getAppSettings())
   const [error, setError] = useState<string | null>(null)
   const [savedMessage, setSavedMessage] = useState<string | null>(null)
+  const [confirmClearData, setConfirmClearData] = useState(false)
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault()
@@ -481,6 +484,52 @@ export default function SettingsPage() {
                 <option value={60}>60 minutes</option>
               </select>
             </div>
+          </SettingsSection>
+
+          <SettingsSection
+            title="Sandbox Data Management"
+            description="Clear all simulated transactions, refunds, merchants, gateways, routing history, audit logs, and settings from browser localStorage."
+          >
+            {!confirmClearData ? (
+              <button
+                type="button"
+                onClick={() => setConfirmClearData(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-danger-200 bg-danger-50 px-4 py-2 text-xs font-semibold text-danger-700 hover:bg-danger-100"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Clear All PayRoute Data
+              </button>
+            ) : (
+              <div className="space-y-3 rounded-lg border border-danger-200 bg-danger-50 p-3 text-xs">
+                <p className="font-semibold text-danger-800">
+                  Are you sure you want to clear all 17 PayRoute localStorage keys and restore clean seed data?
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearAllPayRouteData()
+                      setSettings(DEFAULT_APP_SETTINGS)
+                      setConfirmClearData(false)
+                      setSavedMessage(
+                        'All PayRoute localStorage data cleared. Refreshing restores clean default seed data.'
+                      )
+                      window.setTimeout(() => setSavedMessage(null), 4000)
+                    }}
+                    className="rounded-lg bg-danger-600 px-3.5 py-1.5 font-semibold text-white hover:bg-danger-700"
+                  >
+                    Yes, Clear All Data
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearData(false)}
+                    className="rounded-lg border border-surface-300 bg-white px-3.5 py-1.5 font-medium text-navy-700"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </SettingsSection>
         </div>
       </div>

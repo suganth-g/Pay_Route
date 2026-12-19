@@ -7,6 +7,9 @@ import {
   RotateCcw,
   Server,
   GitBranch,
+  Cpu,
+  History,
+  Zap,
   Activity,
   ShieldAlert,
   TrendingUp,
@@ -30,14 +33,17 @@ interface SidebarProps {
 }
 
 const navItems = [
-  { label: 'Overview', path: '/', icon: LayoutDashboard },
+  { label: 'Overview', path: '/overview', icon: LayoutDashboard },
   { label: 'Payments', path: '/payments', icon: CreditCard },
   { label: 'Payment Simulator', path: '/simulator', icon: PlayCircle },
   { label: 'Transactions', path: '/transactions', icon: ArrowRightLeft },
   { label: 'Refunds', path: '/refunds', icon: RotateCcw },
   { label: 'Gateway Management', path: '/gateways', icon: Server },
   { label: 'Intelligent Routing', path: '/routing', icon: GitBranch },
+  { label: 'Routing Engine', path: '/routing/engine', icon: Cpu },
   { label: 'Routing Rules', path: '/routing/rules', icon: GitBranch },
+  { label: 'Circuit Breakers', path: '/routing/circuit-breaker', icon: Zap },
+  { label: 'Routing History', path: '/routing/history', icon: History },
   { label: 'Gateway Health', path: '/gateway-health', icon: Activity },
   { label: 'Failover', path: '/failover', icon: ShieldAlert },
   { label: 'Gateway Analytics', path: '/gateway-analytics', icon: TrendingUp },
@@ -114,10 +120,8 @@ export default function Sidebar({
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
           {navItems.map(({ label, path, icon: Icon }) => {
             const isActive = (() => {
-              if (path === '/') {
-                return (
-                  location.pathname === '/' || location.pathname === '/overview'
-                )
+              if (path === '/overview') {
+                return location.pathname === '/overview'
               }
               if (path === '/routing/rules') {
                 return (

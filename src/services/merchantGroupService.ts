@@ -5,62 +5,7 @@ import { getMerchantById, getMerchants, updateMerchant } from './merchantService
 
 const GROUPS_STORAGE_KEY = 'payroute_merchant_groups_v1'
 
-const INITIAL_GROUPS: MerchantGroup[] = [
-  {
-    id: 'grp-retail',
-    name: 'Retail',
-    description: 'Physical & hyperlocal consumer retail stores',
-    merchantIds: ['MER-106'],
-    defaultStrategy: 'Cost-Based',
-    defaultFeePercent: 1.65,
-    createdAt: '2026-06-01T10:00:00.000Z',
-  },
-  {
-    id: 'grp-ecommerce',
-    name: 'E-commerce',
-    description: 'High-volume online marketplaces and D2C storefronts',
-    merchantIds: ['MER-101'],
-    defaultStrategy: 'Smart',
-    defaultFeePercent: 1.75,
-    createdAt: '2026-06-01T10:00:00.000Z',
-  },
-  {
-    id: 'grp-restaurants',
-    name: 'Restaurants',
-    description: 'Food delivery, quick-service restaurants, and cloud kitchens',
-    merchantIds: ['MER-103'],
-    defaultStrategy: 'Latency-Based',
-    defaultFeePercent: 1.55,
-    createdAt: '2026-06-01T10:00:00.000Z',
-  },
-  {
-    id: 'grp-travel',
-    name: 'Travel',
-    description: 'Airlines, hotels, and cross-border booking platforms',
-    merchantIds: ['MER-104'],
-    defaultStrategy: 'Failover',
-    defaultFeePercent: 2.1,
-    createdAt: '2026-06-01T10:00:00.000Z',
-  },
-  {
-    id: 'grp-enterprise',
-    name: 'Enterprise',
-    description: 'Global B2B SaaS and enterprise billing accounts',
-    merchantIds: ['MER-102'],
-    defaultStrategy: 'Smart',
-    defaultFeePercent: 2.0,
-    createdAt: '2026-06-01T10:00:00.000Z',
-  },
-  {
-    id: 'grp-smb',
-    name: 'Small Business',
-    description: 'Growing digital merchants and EdTech creators',
-    merchantIds: ['MER-105', 'MER-107'],
-    defaultStrategy: 'Priority',
-    defaultFeePercent: 1.9,
-    createdAt: '2026-06-01T10:00:00.000Z',
-  },
-]
+const INITIAL_GROUPS: MerchantGroup[] = []
 
 function readGroups(): MerchantGroup[] {
   const list = safeReadArray<MerchantGroup>(GROUPS_STORAGE_KEY, INITIAL_GROUPS)

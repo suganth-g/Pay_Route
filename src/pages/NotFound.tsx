@@ -23,7 +23,7 @@ export default function NotFound() {
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <Link
-            to="/"
+            to="/overview"
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white hover:bg-primary-700"
           >
             <ArrowLeft className="h-3.5 w-3.5" />

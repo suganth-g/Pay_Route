@@ -92,3 +92,46 @@ export function simulateGatewayRecovery(gatewayId: string): CircuitBreakerState 
   })
   return 'Closed'
 }
+
+export function transitionCircuitBreaker(
+  gatewayId: string,
+  nextState: CircuitBreakerState
+): CircuitBreakerState {
+  const gw = getGatewayById(gatewayId)
+  if (!gw) return 'Closed'
+
+  if (nextState === 'Closed') {
+    return simulateGatewayRecovery(gatewayId)
+  }
+
+  if (nextState === 'Half-Open') {
+    updateGateway(gatewayId, {
+      circuitBreaker: 'Half-Open',
+      status: 'Degraded',
+    })
+    return 'Half-Open'
+  }
+
+  updateGateway(gatewayId, {
+    circuitBreaker: 'Open',
+    status: 'Failed',
+  })
+  return 'Open'
+}
+
+export function probeHalfOpenGateway(
+  gatewayId: string,
+  probeSucceeded: boolean
+): CircuitBreakerState {
+  if (probeSucceeded) {
+    return simulateGatewayRecovery(gatewayId)
+  }
+  const gw = getGatewayById(gatewayId)
+  if (!gw) return 'Open'
+  updateGateway(gatewayId, {
+    consecutiveFailures: gw.consecutiveFailures + 1,
+    circuitBreaker: 'Open',
+    status: 'Failed',
+  })
+  return 'Open'
+}

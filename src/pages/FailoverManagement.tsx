@@ -11,6 +11,7 @@ import {
 import PageHeader from '../components/common/PageHeader'
 import Card from '../components/ui/Card'
 import { CircuitBreakerBadge } from '../components/gateways/GatewayStatusBadge'
+import RoutingSubNav from '../components/routing/RoutingSubNav'
 
 export default function FailoverManagement() {
   const [refreshTick, setRefreshTick] = useState(0)
@@ -50,6 +51,8 @@ export default function FailoverManagement() {
         title="Failover & Retry Management"
         description="Configure primary/backup gateways, retry policies, exponential backoff, and circuit breaker recovery."
       />
+
+      <RoutingSubNav />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Failover Config Form */}

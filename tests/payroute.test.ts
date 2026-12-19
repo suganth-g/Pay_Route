@@ -64,6 +64,15 @@ import {
   transitionMerchantStatus,
 } from '../src/services/merchantService'
 import { filterRecordsByTenant } from '../src/utils/tenantContext'
+import {
+  getRoutingHistory,
+  saveRoutingEngineSettings,
+} from '../src/services/routingHistoryService'
+import {
+  probeHalfOpenGateway,
+  transitionCircuitBreaker,
+} from '../src/services/failoverEngine'
+import { getGatewayById } from '../src/services/gatewayService'
 import { INITIAL_MANAGED_GATEWAYS } from '../src/data/phase5MockData'
 
 // Provide a clean in-memory localStorage mock for Node test execution
@@ -561,6 +570,83 @@ await test('Merchant groups, analytics CSV export, and tenant isolation filter w
 
   const scoped = filterRecordsByTenant(analytics.filteredTransactions, 'MER-101')
   assert.ok(scoped.every((t) => t.merchantId === 'MER-101'))
+})
+
+// 14. Phase 7: Deterministic strategies, duplicate protection, circuit breakers & routing history
+await test('Phase 7 strategies, duplicate protection, circuit breakers, and routing history work', () => {
+  const phase7Strategies = [
+    'Best Performance',
+    'Lowest Cost',
+    'Highest Success Rate',
+    'Priority Based',
+    'Weighted Distribution',
+    'Rule Based',
+  ] as const
+
+  for (const s of phase7Strategies) {
+    const res = simulateIntelligentRouting({
+      amountMinor: 120000,
+      currency: 'INR',
+      country: 'IN',
+      paymentMethod: 'UPI',
+      merchantId: 'MER-101',
+      merchantName: 'Apex Retail India',
+      strategy: s,
+      referenceId: `REF-P7-${s.replace(/\s+/g, '-')}`,
+    })
+    assert.equal(res.finalStatus, 'Payment Successful')
+  }
+
+  // Duplicate transaction protection
+  const dupRes = simulateIntelligentRouting({
+    amountMinor: 120000,
+    currency: 'INR',
+    country: 'IN',
+    paymentMethod: 'UPI',
+    merchantId: 'MER-101',
+    merchantName: 'Apex Retail India',
+    strategy: 'Best Performance',
+    referenceId: 'REF-P7-Best-Performance',
+  })
+  assert.equal(dupRes.finalStatus, 'Payment Failed')
+  assert.match(dupRes.explanation, /Duplicate transaction protection/)
+
+  // Suspended merchant blocked
+  const suspendedRes = simulateIntelligentRouting({
+    amountMinor: 50000,
+    currency: 'INR',
+    country: 'IN',
+    paymentMethod: 'UPI',
+    merchantId: 'MER-107',
+    merchantName: 'VoltPay Digital',
+    strategy: 'Best Performance',
+    referenceId: 'REF-P7-SUSPENDED',
+  })
+  assert.equal(suspendedRes.finalStatus, 'Payment Failed')
+
+  // Circuit breaker state transitions & recovery
+  assert.equal(transitionCircuitBreaker('gw-razorpay', 'Open'), 'Open')
+  assert.equal(getGatewayById('gw-razorpay')?.circuitBreaker, 'Open')
+  assert.equal(transitionCircuitBreaker('gw-razorpay', 'Half-Open'), 'Half-Open')
+  assert.equal(probeHalfOpenGateway('gw-razorpay', false), 'Open')
+  assert.equal(transitionCircuitBreaker('gw-razorpay', 'Half-Open'), 'Half-Open')
+  assert.equal(probeHalfOpenGateway('gw-razorpay', true), 'Closed')
+
+  // Engine settings weight validation
+  const badWeights = saveRoutingEngineSettings({
+    defaultStrategy: 'Best Performance',
+    performanceWeights: { successRate: 50, latency: 50, cost: 10, availability: 10 },
+    enableDuplicateProtection: true,
+    enableRuleEvaluation: true,
+    updatedAt: new Date().toISOString(),
+  })
+  assert.equal(badWeights.success, false)
+
+  // Routing history persisted & tenant-isolated
+  const allHistory = getRoutingHistory('ALL')
+  assert.ok(allHistory.some((h) => h.referenceId === 'REF-P7-Lowest-Cost'))
+  const mer101History = getRoutingHistory('MER-101')
+  assert.ok(mer101History.every((h) => h.merchantId === 'MER-101'))
 })
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed`)
