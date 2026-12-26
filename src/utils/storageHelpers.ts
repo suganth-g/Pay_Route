@@ -82,6 +82,11 @@ export const PAYROUTE_STORAGE_KEYS = [
   'payroute_app_settings_v1',
   'payroute_read_notifications_v1',
   'payroute_simulated_tenant_v1',
+  'payroute_risk_thresholds_v1',
+  'payroute_risk_rules_v1',
+  'payroute_risk_lists_v1',
+  'payroute_risk_assessments_v1',
+  'payroute_fraud_alerts_v1',
 ] as const
 
 export function clearAllPayRouteData(): void {

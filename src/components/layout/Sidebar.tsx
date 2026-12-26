@@ -19,6 +19,11 @@ import {
   ClipboardCheck,
   Layers,
   Settings,
+  ShieldCheck,
+  AlertOctagon,
+  SlidersHorizontal,
+  Ban,
+  Radar,
   X,
   ChevronLeft,
   ChevronRight,
@@ -52,6 +57,11 @@ const navItems = [
   { label: 'Merchant Onboarding', path: '/merchants/onboarding', icon: UserPlus },
   { label: 'Verification Queue', path: '/merchants/verification', icon: ClipboardCheck },
   { label: 'Merchant Groups', path: '/merchants/groups', icon: Layers },
+  { label: 'Risk & Fraud', path: '/risk', icon: ShieldCheck },
+  { label: 'Fraud Alerts', path: '/risk/alerts', icon: AlertOctagon },
+  { label: 'Risk Rules', path: '/risk/rules', icon: SlidersHorizontal },
+  { label: 'Block/Allow Lists', path: '/risk/lists', icon: Ban },
+  { label: 'Risk Simulator', path: '/risk/simulator', icon: Radar },
   { label: 'Settings', path: '/settings', icon: Settings },
 ]
 

@@ -20,6 +20,11 @@ import RoutingHistory from '../pages/RoutingHistory'
 import RoutingRules from '../pages/RoutingRules'
 import Analytics from '../pages/Analytics'
 import Merchants from '../pages/Merchants'
+import RiskDashboard from '../pages/RiskDashboard'
+import FraudAlerts from '../pages/FraudAlerts'
+import RiskRules from '../pages/RiskRules'
+import RiskLists from '../pages/RiskLists'
+import RiskSimulator from '../pages/RiskSimulator'
 import MerchantAnalytics from '../pages/MerchantAnalytics'
 import MerchantAuditLogs from '../pages/MerchantAuditLogs'
 import MerchantDetails from '../pages/MerchantDetails'
@@ -63,6 +68,11 @@ export default function AppRoutes() {
       <Route path="/merchants/analytics" element={<MerchantAnalytics />} />
       <Route path="/merchants/audit-logs" element={<MerchantAuditLogs />} />
       <Route path="/merchants/:merchantId" element={<MerchantDetails />} />
+      <Route path="/risk" element={<RiskDashboard />} />
+      <Route path="/risk/alerts" element={<FraudAlerts />} />
+      <Route path="/risk/rules" element={<RiskRules />} />
+      <Route path="/risk/lists" element={<RiskLists />} />
+      <Route path="/risk/simulator" element={<RiskSimulator />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>

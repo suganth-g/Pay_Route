@@ -243,6 +243,57 @@ export const APP_ROUTE_METAS: RouteMeta[] = [
     searchable: true,
   },
   {
+    path: '/risk',
+    title: 'Risk & Fraud',
+    description: 'Monitor simulated risk scores, velocity triggers, and fraud telemetry',
+    breadcrumbs: [{ label: 'PayRoute', path: '/' }, { label: 'Risk & Fraud' }],
+    searchable: true,
+  },
+  {
+    path: '/risk/alerts',
+    title: 'Fraud Alerts',
+    description: 'Investigate and resolve flagged or blocked transactions',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Risk & Fraud', path: '/risk' },
+      { label: 'Fraud Alerts' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/risk/rules',
+    title: 'Risk Rules',
+    description: 'Configure priority-ordered fraud detection rules and actions',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Risk & Fraud', path: '/risk' },
+      { label: 'Risk Rules' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/risk/lists',
+    title: 'Blocklist & Allowlist',
+    description: 'Manage entity allowlist and blocklist risk overrides',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Risk & Fraud', path: '/risk' },
+      { label: 'Blocklist & Allowlist' },
+    ],
+    searchable: true,
+  },
+  {
+    path: '/risk/simulator',
+    title: 'Risk Simulator',
+    description: 'Simulate transaction risk scoring and triggered rule traces',
+    breadcrumbs: [
+      { label: 'PayRoute', path: '/' },
+      { label: 'Risk & Fraud', path: '/risk' },
+      { label: 'Risk Simulator' },
+    ],
+    searchable: true,
+  },
+  {
     path: '/settings',
     title: 'Settings',
     description: 'Configure PayRoute workspace, appearance, and display preferences',
