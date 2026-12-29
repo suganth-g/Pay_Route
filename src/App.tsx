@@ -8,9 +8,7 @@ import SplashScreen from './pages/SplashScreen'
 function App() {
   const location = useLocation()
   const navigate = useNavigate()
-  const [showSplash, setShowSplash] = useState(
-    () => location.pathname === '/' || location.pathname === '/login'
-  )
+  const [showSplash, setShowSplash] = useState(false)
 
   const handleSplashComplete = useCallback(() => {
     setShowSplash(false)
@@ -19,7 +17,7 @@ function App() {
     }
   }, [location.pathname, navigate])
 
-  if (showSplash) {
+  if (showSplash && (location.pathname === '/' || location.pathname === '/login')) {
     return <SplashScreen onComplete={handleSplashComplete} />
   }
 

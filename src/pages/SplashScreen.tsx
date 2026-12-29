@@ -1,21 +1,37 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 interface SplashScreenProps {
   onComplete: () => void
 }
 
 export default function SplashScreen({ onComplete }: SplashScreenProps) {
+  const onCompleteRef = useRef(onComplete)
+  const completedRef = useRef(false)
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete
+  }, [onComplete])
+
+  const finish = () => {
+    if (completedRef.current) return
+    completedRef.current = true
+    onCompleteRef.current()
+  }
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      onComplete()
-    }, 1800)
+      if (completedRef.current) return
+      completedRef.current = true
+      onCompleteRef.current()
+    }, 1500)
     return () => window.clearTimeout(timer)
-  }, [onComplete])
+  }, [])
 
   return (
     <div
       aria-label="Loading Pay Route"
-      className="relative flex min-h-screen min-h-[100dvh] w-full items-center justify-center overflow-hidden bg-black select-none"
+      onClick={finish}
+      className="relative flex min-h-screen min-h-[100dvh] w-full cursor-pointer items-center justify-center overflow-hidden bg-black select-none"
     >
       {/* Brighter small grid lines */}
       <div

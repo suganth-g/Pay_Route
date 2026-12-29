@@ -25,6 +25,16 @@ import FraudAlerts from '../pages/FraudAlerts'
 import RiskRules from '../pages/RiskRules'
 import RiskLists from '../pages/RiskLists'
 import RiskSimulator from '../pages/RiskSimulator'
+import ReconciliationDashboard from '../pages/reconciliation/ReconciliationDashboard'
+import ReconciliationRecords from '../pages/reconciliation/ReconciliationRecords'
+import DiscrepancyManagement from '../pages/reconciliation/DiscrepancyManagement'
+import FinancialReports from '../pages/reconciliation/FinancialReports'
+import ReconciliationAuditLogs from '../pages/reconciliation/ReconciliationAuditLogs'
+import SettlementsDashboard from '../pages/settlements/SettlementsDashboard'
+import SettlementBatches from '../pages/settlements/SettlementBatches'
+import MerchantSettlementConfigPage from '../pages/settlements/MerchantSettlementConfig'
+import GatewaySettlementAnalytics from '../pages/settlements/GatewaySettlementAnalytics'
+import SettlementCalendar from '../pages/settlements/SettlementCalendar'
 import MerchantAnalytics from '../pages/MerchantAnalytics'
 import MerchantAuditLogs from '../pages/MerchantAuditLogs'
 import MerchantDetails from '../pages/MerchantDetails'
@@ -73,6 +83,16 @@ export default function AppRoutes() {
       <Route path="/risk/rules" element={<RiskRules />} />
       <Route path="/risk/lists" element={<RiskLists />} />
       <Route path="/risk/simulator" element={<RiskSimulator />} />
+      <Route path="/reconciliation" element={<ReconciliationDashboard />} />
+      <Route path="/reconciliation/records" element={<ReconciliationRecords />} />
+      <Route path="/reconciliation/discrepancies" element={<DiscrepancyManagement />} />
+      <Route path="/reconciliation/reports" element={<FinancialReports />} />
+      <Route path="/reconciliation/audit-logs" element={<ReconciliationAuditLogs />} />
+      <Route path="/settlements" element={<SettlementsDashboard />} />
+      <Route path="/settlements/batches" element={<SettlementBatches />} />
+      <Route path="/settlements/configuration" element={<MerchantSettlementConfigPage />} />
+      <Route path="/settlements/gateway-analytics" element={<GatewaySettlementAnalytics />} />
+      <Route path="/settlements/calendar" element={<SettlementCalendar />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>

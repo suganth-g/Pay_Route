@@ -13,6 +13,7 @@ import { getRefunds } from '../../services/refundService'
 import { getGateways } from '../../services/gatewayService'
 import { getFailoverEvents } from '../../services/failoverEngine'
 import { getMerchantNotifications } from '../../services/merchantAuditService'
+import { getFinancialNotifications } from '../../services/reconciliationAuditService'
 import { getAppSettings } from '../../services/settingsService'
 
 interface NotificationItem {
@@ -40,6 +41,22 @@ function buildNotifications(): NotificationItem[] {
   const prefs = getAppSettings().notifications
 
   if (prefs.systemAlerts) {
+    for (const fn of getFinancialNotifications().slice(0, 4)) {
+      items.push({
+        id: fn.id,
+        type:
+          fn.severity === 'danger'
+            ? 'failure'
+            : fn.severity === 'warning'
+              ? 'gateway'
+              : 'simulation',
+        title: fn.title,
+        description: fn.description,
+        timestamp: fn.timestamp,
+        path: fn.path,
+      })
+    }
+
     for (const mn of getMerchantNotifications().slice(0, 4)) {
       items.push({
         id: mn.id,
