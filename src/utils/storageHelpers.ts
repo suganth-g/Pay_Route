@@ -94,6 +94,14 @@ export const PAYROUTE_STORAGE_KEYS = [
   'payroute_merchant_settlement_configs_v1',
   'payroute_recon_audit_v1',
   'payroute_financial_notifications_v1',
+  'payroute_dev_settings_v1',
+  'payroute_dev_api_keys_v1',
+  'payroute_dev_webhooks_v1',
+  'payroute_dev_webhook_events_v1',
+  'payroute_dev_webhook_deliveries_v1',
+  'payroute_dev_api_logs_v1',
+  'payroute_dev_rate_limits_v1',
+  'payroute_dev_audit_logs_v1',
 ] as const
 
 export function clearAllPayRouteData(): void {

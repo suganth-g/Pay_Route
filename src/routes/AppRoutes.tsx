@@ -35,6 +35,20 @@ import SettlementBatches from '../pages/settlements/SettlementBatches'
 import MerchantSettlementConfigPage from '../pages/settlements/MerchantSettlementConfig'
 import GatewaySettlementAnalytics from '../pages/settlements/GatewaySettlementAnalytics'
 import SettlementCalendar from '../pages/settlements/SettlementCalendar'
+import DeveloperDashboard from '../pages/developer/DeveloperDashboard'
+import ApiKeyManagement from '../pages/developer/ApiKeyManagement'
+import ApiExplorer from '../pages/developer/ApiExplorer'
+import WebhookManagement from '../pages/developer/WebhookManagement'
+import WebhookEvents from '../pages/developer/WebhookEvents'
+import WebhookDeliveries from '../pages/developer/WebhookDeliveries'
+import WebhookSecurity from '../pages/developer/WebhookSecurity'
+import ApiLogs from '../pages/developer/ApiLogs'
+import RateLimits from '../pages/developer/RateLimits'
+import ApiDocumentation from '../pages/developer/ApiDocumentation'
+import SdkExamples from '../pages/developer/SdkExamples'
+import ApiErrorCatalog from '../pages/developer/ApiErrorCatalog'
+import DeveloperSettingsPage from '../pages/developer/DeveloperSettings'
+import DeveloperAuditLogs from '../pages/developer/DeveloperAuditLogs'
 import MerchantAnalytics from '../pages/MerchantAnalytics'
 import MerchantAuditLogs from '../pages/MerchantAuditLogs'
 import MerchantDetails from '../pages/MerchantDetails'
@@ -93,6 +107,20 @@ export default function AppRoutes() {
       <Route path="/settlements/configuration" element={<MerchantSettlementConfigPage />} />
       <Route path="/settlements/gateway-analytics" element={<GatewaySettlementAnalytics />} />
       <Route path="/settlements/calendar" element={<SettlementCalendar />} />
+      <Route path="/developer" element={<DeveloperDashboard />} />
+      <Route path="/developer/api-keys" element={<ApiKeyManagement />} />
+      <Route path="/developer/api-explorer" element={<ApiExplorer />} />
+      <Route path="/developer/webhooks" element={<WebhookManagement />} />
+      <Route path="/developer/webhook-events" element={<WebhookEvents />} />
+      <Route path="/developer/webhook-deliveries" element={<WebhookDeliveries />} />
+      <Route path="/developer/webhook-security" element={<WebhookSecurity />} />
+      <Route path="/developer/api-logs" element={<ApiLogs />} />
+      <Route path="/developer/rate-limits" element={<RateLimits />} />
+      <Route path="/developer/documentation" element={<ApiDocumentation />} />
+      <Route path="/developer/sdks" element={<SdkExamples />} />
+      <Route path="/developer/errors" element={<ApiErrorCatalog />} />
+      <Route path="/developer/settings" element={<DeveloperSettingsPage />} />
+      <Route path="/developer/audit-logs" element={<DeveloperAuditLogs />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>

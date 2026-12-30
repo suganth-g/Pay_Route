@@ -32,6 +32,11 @@ import {
   Landmark,
   Boxes,
   CalendarDays,
+  Code2,
+  KeyRound,
+  Terminal,
+  Webhook,
+  BookOpen,
   X,
   ChevronLeft,
   ChevronRight,
@@ -80,6 +85,11 @@ const navItems = [
   { label: 'Settlement Config', path: '/settlements/configuration', icon: SlidersHorizontal },
   { label: 'GW Settlement Analytics', path: '/settlements/gateway-analytics', icon: TrendingUp },
   { label: 'Settlement Calendar', path: '/settlements/calendar', icon: CalendarDays },
+  { label: 'Developer Portal', path: '/developer', icon: Code2 },
+  { label: 'API Keys', path: '/developer/api-keys', icon: KeyRound },
+  { label: 'API Explorer', path: '/developer/api-explorer', icon: Terminal },
+  { label: 'Webhooks', path: '/developer/webhooks', icon: Webhook },
+  { label: 'API Docs', path: '/developer/documentation', icon: BookOpen },
   { label: 'Settings', path: '/settings', icon: Settings },
 ]
 
